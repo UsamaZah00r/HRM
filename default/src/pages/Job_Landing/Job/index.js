@@ -40,12 +40,12 @@ const JobLanding = () => {
       <div className="layout-wrapper landing">
         <Navbar />
         <Home />
-        <Process />
-        <Features />
+        
+    
         <Categories />
         <FindJob />
-        <Candidates />
-        <Blog />
+        
+     
         <Footer />
         <button
           onClick={() => toTop()}
