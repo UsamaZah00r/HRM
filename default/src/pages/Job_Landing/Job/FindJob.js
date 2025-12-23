@@ -1,5 +1,6 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 import {
   Card,
   CardBody,
@@ -90,6 +91,8 @@ const FindJob = () => {
     background: '#F7FAFC',  // Background
     white: '#FFFFFF',
   };
+
+  const navigate = useNavigate()
 
   return (
     <React.Fragment>
@@ -232,7 +235,7 @@ const FindJob = () => {
           {/* View More Button */}
           <Row className="mt-5">
             <Col className="text-center">
-              <Button 
+              <Button  onClick={()=>navigate("/job-landing/alljobs")}
                 className="px-4"
                 style={{
                   backgroundColor: 'transparent',
