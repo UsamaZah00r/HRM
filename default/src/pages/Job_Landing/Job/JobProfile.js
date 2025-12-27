@@ -13,137 +13,136 @@ import {
   Badge,
   Progress,
   Collapse,
-  Table
+  Dropdown,
+  DropdownToggle,
+  DropdownMenu,
+  DropdownItem,
+  TabContent,
+  TabPane,
+  Nav,
+  NavItem,
+  NavLink
 } from "reactstrap";
+import classnames from 'classnames';
 
 const JobProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [activeSection, setActiveSection] = useState("personal");
+  const [skillsDropdownOpen, setSkillsDropdownOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('1');
+  const [certificates, setCertificates] = useState([
+    { id: 1, name: "AWS Certified Solutions Architect", issuer: "Amazon Web Services", date: "2023-05-15" },
+    { id: 2, name: "Google Cloud Professional", issuer: "Google", date: "2023-03-10" },
+    { id: 3, name: "Project Management Professional", issuer: "PMI", date: "2022-11-20" }
+  ]);
+  const [projects, setProjects] = useState([
+    { id: 1, name: "E-commerce Platform", client: "TechMart Inc.", role: "Lead Developer", status: "Completed" },
+    { id: 2, name: "Hospital Management System", client: "City Hospital", role: "Full Stack Developer", status: "In Progress" },
+    { id: 3, name: "Mobile Banking App", client: "National Bank", role: "Backend Developer", status: "Completed" }
+  ]);
   
-  // Profile data based on scholarship form structure
-  const [profile, setProfile] = useState({
-    fullName: "Ali Ahmed",
-    email: "aliahmed@example.com",
+  // Employee data structure for HRM/Job Portal
+  const [employee, setEmployee] = useState({
+    // Basic Information
+    fullName: "Muhammad Ali Khan",
+    email: "ali.khan@maazhrm.com",
     phone: "+92 300 1234567",
-    fatherName: "Muhammad Ahmed",
-    motherName: "Fatima Ahmed",
-    guardianName: "Muhammad Ahmed",
-    bio: "Student seeking scholarship for higher education. Currently enrolled in Bachelors program with excellent academic record.",
-    experience: "Student",
-    education: "Bachelors in Computer Science",
-    languages: "Urdu, English",
-    categories: "Student/Scholarship Applicant",
-    currentSalary: "N/A",
-    expectedSalary: "N/A",
-    country: "Pakistan",
-    city: "Sargodha",
-    address: "House No. 123, Block A, Satellite Town, Sargodha",
+    employeeId: "EMP-2023-001",
+    designation: "Senior Software Engineer",
+    department: "Technology",
+    dateOfJoining: "2023-01-15",
+    employmentType: "Full-time",
+    employmentStatus: "Active",
     
-    // Student Information
-    studentInfo: {
-      studentName: "Ali Ahmed",
+    // Personal Information
+    personalInfo: {
+      dateOfBirth: "1990-05-15",
       gender: "Male",
-      dateOfBirth: "2002-05-15",
-      religion: "Islam",
-      sect: "Sunni",
-      cnicOrBForm: "38401-1234567-8",
-      cnicIssueDate: "2020-06-15",
+      maritalStatus: "Married",
+      nationality: "Pakistani",
+      cnic: "38401-1234567-8",
+      cnicIssueDate: "2015-06-15",
       cnicExpDate: "2030-06-15",
-      registrationNo: "2022-CS-123",
-      rollNo: "CS-45",
-      admissionDate: "2022-09-01",
-      currentSemester: "6th",
-      duration: "4 Years",
-      startDate: "2022-09-01",
-      endDate: "2026-06-30"
+      religion: "Islam",
+      bloodGroup: "B+",
+      emergencyContact: "+92 300 7654321",
+      emergencyContactName: "Ahmed Khan"
     },
     
-    // Academic Information
-    academicInfo: {
-      instituteName: "University of Sargodha",
-      contactPerson: "Dr. Usman Ali",
-      contactNo: "+92 48 3740666",
-      instituteReligion: "Islam",
-      instituteSect: "Ahl-i-Hadees",
-      designation: "Head of Department",
-      instituteCnic: "38401-9876543-2",
-      instituteAddress: "University Road, Sargodha",
-      tehsil: "Sargodha",
-      district: "Sargodha",
+    // Address Information
+    addressInfo: {
+      currentAddress: "House No. 123, Block A, Satellite Town, Sargodha",
+      permanentAddress: "House No. 456, Main Bazar, Lahore",
+      city: "Sargodha",
       province: "Punjab",
-      postalCode: "40100"
+      postalCode: "40100",
+      country: "Pakistan"
     },
     
-    // Family Information
-    fatherInfo: {
-      name: "Muhammad Ahmed",
-      contactNo: "+92 300 7654321",
-      religion: "Islam",
-      sect: "Sunni",
-      occupation: "Business",
-      monthlyIncome: "45000",
-      cnicNo: "38401-1234567-1",
-      address: "House No. 123, Block A, Satellite Town, Sargodha"
-    },
+    // Educational Information
+    educationInfo: [
+      {
+        degree: "MSc Computer Science",
+        institution: "University of Sargodha",
+        year: "2015",
+        grade: "3.8/4.0"
+      },
+      {
+        degree: "BSc Computer Science",
+        institution: "University of Punjab",
+        year: "2012",
+        grade: "3.6/4.0"
+      }
+    ],
     
-    motherInfo: {
-      name: "Fatima Ahmed",
-      contactNo: "+92 300 7654322",
-      religion: "Islam",
-      sect: "Sunni",
-      occupation: "Teacher",
-      monthlyIncome: "35000",
-      cnicNo: "38401-1234567-2",
-      address: "House No. 123, Block A, Satellite Town, Sargodha"
-    },
+    // Work Experience
+    experienceInfo: [
+      {
+        company: "Tech Solutions Ltd.",
+        position: "Software Engineer",
+        duration: "2018-2022",
+        responsibilities: "Full stack development, Team coordination, Code reviews"
+      },
+      {
+        company: "Digital Innovations",
+        position: "Junior Developer",
+        duration: "2015-2018",
+        responsibilities: "Frontend development, Bug fixing, Documentation"
+      }
+    ],
     
-    // Bank Details
+    // Bank Information
     bankInfo: {
-      accountTitle: "Ali Ahmed",
+      accountTitle: "Muhammad Ali Khan",
       bankName: "MCB Bank",
       accountNo: "1234567890123",
       branchCode: "00483",
-      bankAddress: "MCB Satellite Town Branch, Sargodha"
+      branchName: "MCB Satellite Town Branch, Sargodha",
+      iban: "PK36MCBL1234567890123456"
     },
     
-    // Additional Education
-    religiousEducation: {
-      takingClasses: true,
-      instituteName: "Hifz-e-Quran Science High School",
-      contactPerson: "Qari Usman",
-      contactNo: "+92 300 0000000",
-      religion: "Islam",
-      sect: "Ahl-i-Hadees",
-      monthlyFee: "1000",
-      subjects: "Hifz-e-Quran"
+    // Salary Information
+    salaryInfo: {
+      basicSalary: "150,000",
+      houseRentAllowance: "30,000",
+      medicalAllowance: "10,000",
+      transportAllowance: "8,000",
+      totalSalary: "198,000",
+      bankAccount: "MCB-1234567890",
+      paymentMethod: "Bank Transfer"
     },
     
-    // Transportation
-    transportation: {
-      takingTransport: true,
-      providerName: "Test Transport",
-      contactNo: "+92 300 6006072",
-      monthlyFare: "7000",
-      vehicleType: "Van",
-      vehicleNo: "SGF-7660"
-    },
-    
-    // Scholarship History
-    scholarshipHistory: {
-      receivedPrevious: true,
-      amountReceived: "10000",
-      details: "Received scholarship for academic year 2021-2022",
-      appliedOther: false,
-      otherDetails: ""
-    },
-    
-    skills: ["Academic Excellence", "Quran Hifz", "Mathematics", "Computer Science", "Leadership"],
-    profileCompletion: 75
+    // Skills
+    skills: ["React", "Node.js", "Python", "MongoDB", "AWS", "Docker", "Git", "REST APIs", "Agile Methodologies"],
+    profileCompletion: 85
   });
 
-  const [formData, setFormData] = useState(profile);
+  const [formData, setFormData] = useState(JSON.parse(JSON.stringify(employee)));
+  const [newSkill, setNewSkill] = useState("");
+  const [newCertificate, setNewCertificate] = useState({ name: "", issuer: "", date: "" });
+  const [newProject, setNewProject] = useState({ name: "", client: "", role: "", status: "In Progress" });
 
-  // Maaz Informatics Colors
+  // Maaz HRM Colors
   const maazColors = {
     primary: '#0F4C97',
     accent: '#6FC1F7',
@@ -153,44 +152,220 @@ const JobProfile = () => {
     white: '#FFFFFF',
     success: '#38A169',
     warning: '#DD6B20',
-    danger: '#E53E3E'
+    danger: '#E53E3E',
+    info: '#3182CE'
   };
 
+  // Toggle tabs
+  const toggleTab = (tab) => {
+    if (activeTab !== tab) setActiveTab(tab);
+  };
+
+  // Handle input change for main level properties
   const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData({
-      ...formData,
-      [name]: value
-    });
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
   };
 
+  // Handle input change for nested objects
+  const handleNestedInputChange = (section, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [field]: value
+      }
+    }));
+  };
+
+  // Handle save function
   const handleSave = () => {
-    setProfile(formData);
+    setEmployee(JSON.parse(JSON.stringify(formData)));
     setIsEditing(false);
+    
+    // Calculate profile completion
+    let completedFields = 0;
+    let totalFields = 0;
+    
+    Object.keys(formData).forEach(key => {
+      if (Array.isArray(formData[key])) {
+        formData[key].forEach(item => {
+          Object.keys(item).forEach(subKey => {
+            totalFields++;
+            if (item[subKey] && item[subKey].toString().trim() !== '') {
+              completedFields++;
+            }
+          });
+        });
+      } else if (typeof formData[key] === 'object' && formData[key] !== null) {
+        Object.keys(formData[key]).forEach(subKey => {
+          totalFields++;
+          if (formData[key][subKey] && formData[key][subKey].toString().trim() !== '') {
+            completedFields++;
+          }
+        });
+      } else {
+        totalFields++;
+        if (formData[key] && formData[key].toString().trim() !== '') {
+          completedFields++;
+        }
+      }
+    });
+    
+    const completionPercentage = Math.round((completedFields / totalFields) * 100);
+    setFormData(prev => ({ ...prev, profileCompletion: completionPercentage }));
+    setEmployee(prev => ({ ...prev, profileCompletion: completionPercentage }));
   };
 
+  // Handle cancel function
   const handleCancel = () => {
-    setFormData(profile);
+    setFormData(JSON.parse(JSON.stringify(employee)));
     setIsEditing(false);
   };
 
+  // Toggle section
   const toggleSection = (section) => {
     setActiveSection(activeSection === section ? null : section);
   };
 
-  const renderSectionIcon = (section) => {
-    const icons = {
-      personal: "ri-user-line",
-      student: "ri-graduation-cap-line",
-      academic: "ri-building-line",
-      family: "ri-home-heart-line",
-      bank: "ri-bank-line",
-      additional: "ri-book-open-line",
-      transport: "ri-car-line",
-      history: "ri-history-line"
-    };
-    return icons[section] || "ri-information-line";
+  // Add new skill
+  const handleAddSkill = () => {
+    if (newSkill.trim()) {
+      setFormData(prev => ({
+        ...prev,
+        skills: [...prev.skills, newSkill.trim()]
+      }));
+      setNewSkill("");
+    }
   };
+
+  // Remove skill
+  const handleRemoveSkill = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      skills: prev.skills.filter((_, i) => i !== index)
+    }));
+  };
+
+  // Add new certificate
+  const handleAddCertificate = () => {
+    if (newCertificate.name.trim() && newCertificate.issuer.trim()) {
+      const newCert = {
+        id: certificates.length + 1,
+        ...newCertificate
+      };
+      setCertificates([...certificates, newCert]);
+      setNewCertificate({ name: "", issuer: "", date: "" });
+    }
+  };
+
+  // Remove certificate
+  const handleRemoveCertificate = (id) => {
+    setCertificates(certificates.filter(cert => cert.id !== id));
+  };
+
+  // Add new project
+  const handleAddProject = () => {
+    if (newProject.name.trim() && newProject.client.trim()) {
+      const newProj = {
+        id: projects.length + 1,
+        ...newProject
+      };
+      setProjects([...projects, newProj]);
+      setNewProject({ name: "", client: "", role: "", status: "In Progress" });
+    }
+  };
+
+  // Remove project
+  const handleRemoveProject = (id) => {
+    setProjects(projects.filter(project => project.id !== id));
+  };
+
+  // Handle download profile
+  const handleDownloadProfile = () => {
+    const profileData = {
+      ...formData,
+      certificates,
+      projects
+    };
+    
+    const profileString = JSON.stringify(profileData, null, 2);
+    const blob = new Blob([profileString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'employee-profile.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    alert('Profile downloaded successfully!');
+  };
+
+  // Available skills for dropdown
+  const availableSkills = [
+    "React", "Angular", "Vue.js", "Node.js", "Python", "Java", "C#", "PHP",
+    "MongoDB", "MySQL", "PostgreSQL", "AWS", "Azure", "Docker", "Kubernetes",
+    "Git", "CI/CD", "REST APIs", "GraphQL", "Agile", "Scrum", "Project Management",
+    "UI/UX Design", "Machine Learning", "Data Analysis", "DevOps", "Security"
+  ];
+
+  // Toggle skills dropdown
+  const toggleSkillsDropdown = () => setSkillsDropdownOpen(prev => !prev);
+
+  // Add skill from dropdown
+  const addSkillFromDropdown = (skill) => {
+    if (!formData.skills.includes(skill)) {
+      setFormData(prev => ({
+        ...prev,
+        skills: [...prev.skills, skill]
+      }));
+    }
+  };
+
+  // Render section
+  const renderSection = (title, subtitle, icon, sectionName, children) => (
+    <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
+      <CardBody>
+        <div 
+          className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
+          onClick={() => toggleSection(sectionName)}
+          style={{ cursor: 'pointer' }}
+        >
+          <div className="d-flex align-items-center">
+            <div style={{
+              width: '40px',
+              height: '40px',
+              backgroundColor: `${maazColors.primary}15`,
+              borderRadius: '10px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: '15px'
+            }}>
+              <i className={icon} style={{ color: maazColors.primary, fontSize: '20px' }}></i>
+            </div>
+            <div>
+              <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
+                {title}
+              </h5>
+              <small className="text-muted">{subtitle}</small>
+            </div>
+          </div>
+          <i className={`ri-arrow-down-s-line ${activeSection === sectionName ? 'rotate-180' : ''}`} 
+             style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
+        </div>
+
+        <Collapse isOpen={activeSection === sectionName}>
+          {children}
+        </Collapse>
+      </CardBody>
+    </Card>
+  );
 
   return (
     <div style={{ backgroundColor: maazColors.background, minHeight: '100vh', padding: '20px 0' }}>
@@ -201,10 +376,10 @@ const JobProfile = () => {
             <div className="d-flex align-items-center justify-content-between">
               <div>
                 <h1 className="fw-bold mb-2" style={{ color: maazColors.dark }}>
-                  Scholarship Application Profile
+                  Employee Profile
                 </h1>
                 <p className="text-muted mb-0">
-                  Complete your scholarship application profile
+                  Manage your professional profile and information
                 </p>
               </div>
               <div className="d-flex gap-2">
@@ -221,6 +396,7 @@ const JobProfile = () => {
                   {isEditing ? 'Cancel Editing' : 'Edit Profile'}
                 </Button>
                 <Button
+                  onClick={handleDownloadProfile}
                   style={{
                     backgroundColor: maazColors.success,
                     borderColor: maazColors.success,
@@ -229,7 +405,7 @@ const JobProfile = () => {
                     padding: '10px 24px'
                   }}
                 >
-                  <i className="ri-download-line me-2"></i> Download Form
+                  <i className="ri-download-line me-2"></i> Download Profile
                 </Button>
               </div>
             </div>
@@ -244,10 +420,10 @@ const JobProfile = () => {
                 <div className="d-flex align-items-center justify-content-between mb-3">
                   <div>
                     <h6 className="fw-bold mb-1" style={{ color: maazColors.dark }}>
-                      Application Completeness
+                      Profile Completeness
                     </h6>
                     <small className="text-muted">
-                      Complete all sections for better scholarship consideration
+                      Complete your profile to unlock all HRM features
                     </small>
                   </div>
                   <Badge style={{
@@ -257,1065 +433,1393 @@ const JobProfile = () => {
                     borderRadius: '20px',
                     fontWeight: '600'
                   }}>
-                    {profile.profileCompletion}%
+                    {formData.profileCompletion}%
                   </Badge>
                 </div>
                 <Progress
-                  value={profile.profileCompletion}
+                  value={formData.profileCompletion}
                   style={{
                     height: '8px',
                     borderRadius: '4px'
                   }}
                 />
                 <div className="d-flex justify-content-between mt-2">
-                  <small className="text-muted">8 sections to complete</small>
-                  <small className="text-muted">6 completed</small>
+                  <small className="text-muted">Complete all sections</small>
+                  <small className="text-muted">
+                    {Math.round(formData.profileCompletion / 100 * 10)} of 10 sections completed
+                  </small>
                 </div>
               </CardBody>
             </Card>
           </Col>
         </Row>
 
-        <Row>
-          {/* Left Column - Main Sections */}
-          <Col lg={8}>
-            {/* Personal Information Section */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <div 
-                  className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
-                  onClick={() => toggleSection('personal')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="d-flex align-items-center">
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: `${maazColors.primary}15`,
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: '15px'
-                    }}>
-                      <i className={renderSectionIcon('personal')} style={{ color: maazColors.primary, fontSize: '20px' }}></i>
-                    </div>
-                    <div>
-                      <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                        Personal Information
-                      </h5>
-                      <small className="text-muted">Basic personal details and contact information</small>
-                    </div>
-                  </div>
-                  <i className={`ri-arrow-down-s-line ${activeSection === 'personal' ? 'rotate-180' : ''}`} 
-                     style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
-                </div>
+        {/* Tabs Navigation */}
+        <Row className="mb-4">
+          <Col>
+            <Card className="border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+              <CardBody className="p-0">
+                <Nav tabs className="px-3 pt-3">
+                  <NavItem>
+                    <NavLink
+                      className={classnames({ active: activeTab === '1' })}
+                      onClick={() => { toggleTab('1'); }}
+                      style={{ 
+                        cursor: 'pointer',
+                        border: 'none',
+                        borderBottom: activeTab === '1' ? `2px solid ${maazColors.primary}` : 'none',
+                        color: activeTab === '1' ? maazColors.primary : maazColors.dark,
+                        fontWeight: activeTab === '1' ? '600' : '500'
+                      }}
+                    >
+                      <i className="ri-user-line me-2"></i> Basic Information
+                    </NavLink>
+                  </NavItem>
+                  <NavItem>
+                    <NavLink
+                      className={classnames({ active: activeTab === '2' })}
+                      onClick={() => { toggleTab('2'); }}
+                      style={{ 
+                        cursor: 'pointer',
+                        border: 'none',
+                        borderBottom: activeTab === '2' ? `2px solid ${maazColors.primary}` : 'none',
+                        color: activeTab === '2' ? maazColors.primary : maazColors.dark,
+                        fontWeight: activeTab === '2' ? '600' : '500'
+                      }}
+                    >
+                      <i className="ri-briefcase-line me-2"></i> Professional Details
+                    </NavLink>
+                  </NavItem>
+                  <NavItem>
+                    <NavLink
+                      className={classnames({ active: activeTab === '3' })}
+                      onClick={() => { toggleTab('3'); }}
+                      style={{ 
+                        cursor: 'pointer',
+                        border: 'none',
+                        borderBottom: activeTab === '3' ? `2px solid ${maazColors.primary}` : 'none',
+                        color: activeTab === '3' ? maazColors.primary : maazColors.dark,
+                        fontWeight: activeTab === '3' ? '600' : '500'
+                      }}
+                    >
+                      <i className="ri-bank-line me-2"></i> Financial Information
+                    </NavLink>
+                  </NavItem>
+                  <NavItem>
+                    <NavLink
+                      className={classnames({ active: activeTab === '4' })}
+                      onClick={() => { toggleTab('4'); }}
+                      style={{ 
+                        cursor: 'pointer',
+                        border: 'none',
+                        borderBottom: activeTab === '4' ? `2px solid ${maazColors.primary}` : 'none',
+                        color: activeTab === '4' ? maazColors.primary : maazColors.dark,
+                        fontWeight: activeTab === '4' ? '600' : '500'
+                      }}
+                    >
+                      <i className="ri-award-line me-2"></i> Certificates & Projects
+                    </NavLink>
+                  </NavItem>
+                </Nav>
 
-                <Collapse isOpen={activeSection === 'personal'}>
-                  <Form>
+                <TabContent activeTab={activeTab} className="p-4">
+                  {/* Tab 1: Basic Information */}
+                  <TabPane tabId="1">
                     <Row>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            Full Name *
-                          </Label>
-                          {isEditing ? (
-                            <Input
-                              type="text"
-                              name="fullName"
-                              value={formData.fullName}
-                              onChange={handleInputChange}
-                              style={{
-                                borderRadius: '8px',
-                                border: `1px solid #E2E8F0`,
-                                padding: '10px 14px'
-                              }}
-                            />
-                          ) : (
-                            <div style={{
-                              padding: '10px 14px',
-                              backgroundColor: maazColors.background,
-                              borderRadius: '8px',
-                              color: maazColors.dark,
-                              fontWeight: '500'
-                            }}>
-                              {profile.fullName}
+                      <Col lg={8}>
+                        {renderSection("Personal Information", "Basic details and contact information", "ri-user-line", "personal",
+                          <Form>
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Full Name *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      name="fullName"
+                                      value={formData.fullName}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.fullName}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Employee ID *
+                                  </Label>
+                                  <div style={{
+                                    padding: '10px 14px',
+                                    backgroundColor: maazColors.background,
+                                    borderRadius: '8px',
+                                    color: maazColors.primary,
+                                    fontWeight: '600'
+                                  }}>
+                                    {formData.employeeId}
+                                  </div>
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Email *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="email"
+                                      name="email"
+                                      value={formData.email}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.email}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Contact Number *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      name="phone"
+                                      value={formData.phone}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.phone}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Date of Birth
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="date"
+                                      value={formData.personalInfo.dateOfBirth}
+                                      onChange={(e) => handleNestedInputChange('personalInfo', 'dateOfBirth', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.personalInfo.dateOfBirth}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    CNIC Number
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.personalInfo.cnic}
+                                      onChange={(e) => handleNestedInputChange('personalInfo', 'cnic', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.personalInfo.cnic}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <FormGroup className="mb-3">
+                              <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                Current Address
+                              </Label>
+                              {isEditing ? (
+                                <Input
+                                  type="textarea"
+                                  rows="2"
+                                  value={formData.addressInfo.currentAddress}
+                                  onChange={(e) => handleNestedInputChange('addressInfo', 'currentAddress', e.target.value)}
+                                  style={{
+                                    borderRadius: '8px',
+                                    border: `1px solid #E2E8F0`,
+                                    padding: '10px 14px'
+                                  }}
+                                />
+                              ) : (
+                                <div style={{
+                                  padding: '10px 14px',
+                                  backgroundColor: maazColors.background,
+                                  borderRadius: '8px',
+                                  color: maazColors.dark,
+                                  lineHeight: '1.6'
+                                }}>
+                                  {formData.addressInfo.currentAddress}
+                                </div>
+                              )}
+                            </FormGroup>
+
+                            <div className="mb-3">
+                              <Label className="fw-medium mb-3 d-block" style={{ color: maazColors.dark }}>
+                                Emergency Contact Information
+                              </Label>
+                              <Row>
+                                <Col md={6}>
+                                  <FormGroup className="mb-3">
+                                    <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>
+                                      Emergency Contact Name
+                                    </Label>
+                                    {isEditing ? (
+                                      <Input
+                                        type="text"
+                                        value={formData.personalInfo.emergencyContactName}
+                                        onChange={(e) => handleNestedInputChange('personalInfo', 'emergencyContactName', e.target.value)}
+                                        style={{
+                                          borderRadius: '8px',
+                                          border: `1px solid #E2E8F0`,
+                                          padding: '10px 14px'
+                                        }}
+                                      />
+                                    ) : (
+                                      <div style={{
+                                        padding: '10px 14px',
+                                        backgroundColor: maazColors.background,
+                                        borderRadius: '8px',
+                                        color: maazColors.dark,
+                                        fontWeight: '500'
+                                      }}>
+                                        {formData.personalInfo.emergencyContactName}
+                                      </div>
+                                    )}
+                                  </FormGroup>
+                                </Col>
+                                <Col md={6}>
+                                  <FormGroup className="mb-3">
+                                    <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>
+                                      Emergency Contact Number
+                                    </Label>
+                                    {isEditing ? (
+                                      <Input
+                                        type="text"
+                                        value={formData.personalInfo.emergencyContact}
+                                        onChange={(e) => handleNestedInputChange('personalInfo', 'emergencyContact', e.target.value)}
+                                        style={{
+                                          borderRadius: '8px',
+                                          border: `1px solid #E2E8F0`,
+                                          padding: '10px 14px'
+                                        }}
+                                      />
+                                    ) : (
+                                      <div style={{
+                                        padding: '10px 14px',
+                                        backgroundColor: maazColors.background,
+                                        borderRadius: '8px',
+                                        color: maazColors.dark,
+                                        fontWeight: '500'
+                                      }}>
+                                        {formData.personalInfo.emergencyContact}
+                                      </div>
+                                    )}
+                                  </FormGroup>
+                                </Col>
+                              </Row>
                             </div>
-                          )}
-                        </FormGroup>
+                          </Form>
+                        )}
+
+                        {renderSection("Educational Background", "Academic qualifications and degrees", "ri-graduation-cap-line", "education",
+                          <div>
+                            {formData.educationInfo.map((edu, index) => (
+                              <div key={index} className="mb-4 p-3 border rounded" style={{ backgroundColor: maazColors.background }}>
+                                <div className="d-flex justify-content-between align-items-start mb-2">
+                                  <div>
+                                    <h6 className="fw-bold mb-1" style={{ color: maazColors.dark }}>{edu.degree}</h6>
+                                    <p className="mb-1" style={{ color: maazColors.light }}>{edu.institution}</p>
+                                    <div className="d-flex gap-3">
+                                      <small style={{ color: maazColors.dark }}>Year: {edu.year}</small>
+                                      <small style={{ color: maazColors.dark }}>Grade: {edu.grade}</small>
+                                    </div>
+                                  </div>
+                                  {isEditing && (
+                                    <Button
+                                      size="sm"
+                                      style={{
+                                        backgroundColor: maazColors.danger,
+                                        borderColor: maazColors.danger,
+                                        borderRadius: '6px'
+                                      }}
+                                      onClick={() => {
+                                        const newEducation = [...formData.educationInfo];
+                                        newEducation.splice(index, 1);
+                                        setFormData(prev => ({ ...prev, educationInfo: newEducation }));
+                                      }}
+                                    >
+                                      Remove
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                            
+                            {isEditing && (
+                              <div className="mt-3">
+                                <Button
+                                  onClick={() => {
+                                    const newEducation = [...formData.educationInfo, {
+                                      degree: "",
+                                      institution: "",
+                                      year: "",
+                                      grade: ""
+                                    }];
+                                    setFormData(prev => ({ ...prev, educationInfo: newEducation }));
+                                  }}
+                                  style={{
+                                    backgroundColor: 'transparent',
+                                    border: `1px dashed ${maazColors.primary}`,
+                                    color: maazColors.primary,
+                                    borderRadius: '8px',
+                                    width: '100%'
+                                  }}
+                                >
+                                  <i className="ri-add-line me-2"></i> Add Education
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </Col>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            Father's Name *
-                          </Label>
-                          {isEditing ? (
-                            <Input
-                              type="text"
-                              name="fatherName"
-                              value={formData.fatherName}
-                              onChange={handleInputChange}
-                              style={{
-                                borderRadius: '8px',
-                                border: `1px solid #E2E8F0`,
-                                padding: '10px 14px'
-                              }}
-                            />
-                          ) : (
-                            <div style={{
-                              padding: '10px 14px',
-                              backgroundColor: maazColors.background,
-                              borderRadius: '8px',
-                              color: maazColors.dark,
-                              fontWeight: '500'
-                            }}>
-                              {profile.fatherName}
+
+                      <Col lg={4}>
+                        {/* Quick Stats Card */}
+                        <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
+                          <CardBody className="text-center">
+                            <div className="mb-4">
+                              <div style={{
+                                width: '100px',
+                                height: '100px',
+                                backgroundColor: `${maazColors.primary}10`,
+                                borderRadius: '50%',
+                                margin: '0 auto',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '36px',
+                                color: maazColors.primary,
+                                fontWeight: 'bold',
+                                marginBottom: '20px'
+                              }}>
+                                {formData.fullName.charAt(0)}
+                              </div>
+                              <h4 className="fw-bold mb-1" style={{ color: maazColors.dark }}>
+                                {formData.fullName}
+                              </h4>
+                              <p className="text-muted mb-2">{formData.designation}</p>
+                              <Badge style={{
+                                backgroundColor: `${maazColors.success}15`,
+                                color: maazColors.success,
+                                padding: '6px 16px',
+                                borderRadius: '20px',
+                                fontWeight: '600'
+                              }}>
+                                {formData.employmentStatus}
+                              </Badge>
                             </div>
-                          )}
-                        </FormGroup>
-                      </Col>
-                    </Row>
 
-                    <Row>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            Email *
-                          </Label>
-                          {isEditing ? (
-                            <Input
-                              type="email"
-                              name="email"
-                              value={formData.email}
-                              onChange={handleInputChange}
-                              style={{
-                                borderRadius: '8px',
-                                border: `1px solid #E2E8F0`,
-                                padding: '10px 14px'
-                              }}
-                            />
-                          ) : (
-                            <div style={{
-                              padding: '10px 14px',
-                              backgroundColor: maazColors.background,
-                              borderRadius: '8px',
-                              color: maazColors.dark,
-                              fontWeight: '500'
-                            }}>
-                              {profile.email}
+                            <div className="text-start">
+                              <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span style={{ color: maazColors.dark, fontSize: '14px' }}>Employee ID:</span>
+                                <span style={{ color: maazColors.primary, fontWeight: '600' }}>{formData.employeeId}</span>
+                              </div>
+                              <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span style={{ color: maazColors.dark, fontSize: '14px' }}>Department:</span>
+                                <span style={{ color: maazColors.dark, fontWeight: '500' }}>{formData.department}</span>
+                              </div>
+                              <div className="d-flex justify-content-between align-items-center mb-2">
+                                <span style={{ color: maazColors.dark, fontSize: '14px' }}>Date of Joining:</span>
+                                <span style={{ color: maazColors.dark, fontWeight: '500' }}>{formData.dateOfJoining}</span>
+                              </div>
+                              <div className="d-flex justify-content-between align-items-center">
+                                <span style={{ color: maazColors.dark, fontSize: '14px' }}>Employment Type:</span>
+                                <span style={{ color: maazColors.dark, fontWeight: '500' }}>{formData.employmentType}</span>
+                              </div>
                             </div>
-                          )}
-                        </FormGroup>
-                      </Col>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            Contact Number *
-                          </Label>
-                          {isEditing ? (
-                            <Input
-                              type="text"
-                              name="phone"
-                              value={formData.phone}
-                              onChange={handleInputChange}
-                              style={{
-                                borderRadius: '8px',
-                                border: `1px solid #E2E8F0`,
-                                padding: '10px 14px'
-                              }}
-                            />
-                          ) : (
-                            <div style={{
-                              padding: '10px 14px',
-                              backgroundColor: maazColors.background,
-                              borderRadius: '8px',
-                              color: maazColors.dark,
-                              fontWeight: '500'
-                            }}>
-                              {profile.phone}
+                          </CardBody>
+                        </Card>
+
+                        {/* Skills Card */}
+                        <Card className="border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+                          <CardBody>
+                            <h5 className="fw-bold mb-4" style={{ color: maazColors.dark }}>
+                              Skills & Expertise
+                            </h5>
+                            
+                            <div className="d-flex flex-wrap gap-2 mb-3">
+                              {formData.skills.map((skill, index) => (
+                                <Badge 
+                                  key={index}
+                                  style={{
+                                    backgroundColor: `${maazColors.primary}15`,
+                                    color: maazColors.primary,
+                                    padding: '6px 12px',
+                                    borderRadius: '20px',
+                                    fontWeight: '500',
+                                    fontSize: '13px'
+                                  }}
+                                >
+                                  {skill}
+                                  {isEditing && (
+                                    <button
+                                      onClick={() => handleRemoveSkill(index)}
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        color: maazColors.danger,
+                                        marginLeft: '6px',
+                                        cursor: 'pointer',
+                                        fontSize: '16px'
+                                      }}
+                                    >
+                                      ×
+                                    </button>
+                                  )}
+                                </Badge>
+                              ))}
                             </div>
-                          )}
-                        </FormGroup>
+
+                            {isEditing && (
+                              <div>
+                                <div className="d-flex gap-2 mb-3">
+                                  <Input
+                                    type="text"
+                                    value={newSkill}
+                                    onChange={(e) => setNewSkill(e.target.value)}
+                                    placeholder="Add new skill"
+                                    style={{
+                                      borderRadius: '8px',
+                                      border: `1px solid #E2E8F0`,
+                                      padding: '8px 12px',
+                                      flex: '1'
+                                    }}
+                                    onKeyPress={(e) => {
+                                      if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleAddSkill();
+                                      }
+                                    }}
+                                  />
+                                  <Button
+                                    onClick={handleAddSkill}
+                                    style={{
+                                      backgroundColor: maazColors.primary,
+                                      borderColor: maazColors.primary,
+                                      borderRadius: '8px',
+                                      fontWeight: '600',
+                                      padding: '8px 16px'
+                                    }}
+                                  >
+                                    Add
+                                  </Button>
+                                </div>
+                                <Dropdown isOpen={skillsDropdownOpen} toggle={toggleSkillsDropdown} className="w-100">
+                                  <DropdownToggle
+                                    caret
+                                    style={{
+                                      backgroundColor: 'transparent',
+                                      border: `1px solid ${maazColors.primary}`,
+                                      color: maazColors.primary,
+                                      borderRadius: '8px',
+                                      fontWeight: '600',
+                                      width: '100%'
+                                    }}
+                                  >
+                                    Choose from Common Skills
+                                  </DropdownToggle>
+                                  <DropdownMenu style={{ width: '100%', maxHeight: '200px', overflowY: 'auto' }}>
+                                    {availableSkills.map((skill, index) => (
+                                      <DropdownItem 
+                                        key={index}
+                                        onClick={() => addSkillFromDropdown(skill)}
+                                        disabled={formData.skills.includes(skill)}
+                                      >
+                                        {skill}
+                                      </DropdownItem>
+                                    ))}
+                                  </DropdownMenu>
+                                </Dropdown>
+                              </div>
+                            )}
+                          </CardBody>
+                        </Card>
                       </Col>
                     </Row>
+                  </TabPane>
 
+                  {/* Tab 2: Professional Details */}
+                  <TabPane tabId="2">
                     <Row>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            CNIC/B-Form Number
-                          </Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.studentInfo.cnicOrBForm}
+                      <Col lg={8}>
+                        {renderSection("Professional Information", "Job details and responsibilities", "ri-briefcase-line", "professional",
+                          <Form>
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Designation *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      name="designation"
+                                      value={formData.designation}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.designation}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Department *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      name="department"
+                                      value={formData.department}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.department}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Date of Joining *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="date"
+                                      name="dateOfJoining"
+                                      value={formData.dateOfJoining}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.dateOfJoining}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Employment Type *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="select"
+                                      name="employmentType"
+                                      value={formData.employmentType}
+                                      onChange={handleInputChange}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    >
+                                      <option>Full-time</option>
+                                      <option>Part-time</option>
+                                      <option>Contract</option>
+                                      <option>Internship</option>
+                                      <option>Freelance</option>
+                                    </Input>
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.employmentType}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <FormGroup className="mb-3">
+                              <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                Employment Status *
+                              </Label>
+                              {isEditing ? (
+                                <Input
+                                  type="select"
+                                  name="employmentStatus"
+                                  value={formData.employmentStatus}
+                                  onChange={handleInputChange}
+                                  style={{
+                                    borderRadius: '8px',
+                                    border: `1px solid #E2E8F0`,
+                                    padding: '10px 14px'
+                                  }}
+                                >
+                                  <option>Active</option>
+                                  <option>On Leave</option>
+                                  <option>Terminated</option>
+                                  <option>Resigned</option>
+                                </Input>
+                              ) : (
+                                <div style={{
+                                  padding: '10px 14px',
+                                  backgroundColor: maazColors.background,
+                                  borderRadius: '8px',
+                                  color: maazColors.dark,
+                                  fontWeight: '500'
+                                }}>
+                                  {formData.employmentStatus}
+                                </div>
+                              )}
+                            </FormGroup>
+                          </Form>
+                        )}
+
+                        {renderSection("Work Experience", "Previous work history", "ri-history-line", "experience",
+                          <div>
+                            {formData.experienceInfo.map((exp, index) => (
+                              <div key={index} className="mb-4 p-3 border rounded" style={{ backgroundColor: maazColors.background }}>
+                                <div className="d-flex justify-content-between align-items-start mb-2">
+                                  <div>
+                                    <h6 className="fw-bold mb-1" style={{ color: maazColors.dark }}>{exp.position}</h6>
+                                    <p className="mb-1" style={{ color: maazColors.primary, fontWeight: '500' }}>{exp.company}</p>
+                                    <small style={{ color: maazColors.light }}>{exp.duration}</small>
+                                    <p className="mt-2 mb-0" style={{ color: maazColors.dark, fontSize: '14px' }}>
+                                      {exp.responsibilities}
+                                    </p>
+                                  </div>
+                                  {isEditing && (
+                                    <Button
+                                      size="sm"
+                                      style={{
+                                        backgroundColor: maazColors.danger,
+                                        borderColor: maazColors.danger,
+                                        borderRadius: '6px'
+                                      }}
+                                      onClick={() => {
+                                        const newExperience = [...formData.experienceInfo];
+                                        newExperience.splice(index, 1);
+                                        setFormData(prev => ({ ...prev, experienceInfo: newExperience }));
+                                      }}
+                                    >
+                                      Remove
+                                    </Button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                            
+                            {isEditing && (
+                              <div className="mt-3">
+                                <Button
+                                  onClick={() => {
+                                    const newExperience = [...formData.experienceInfo, {
+                                      company: "",
+                                      position: "",
+                                      duration: "",
+                                      responsibilities: ""
+                                    }];
+                                    setFormData(prev => ({ ...prev, experienceInfo: newExperience }));
+                                  }}
+                                  style={{
+                                    backgroundColor: 'transparent',
+                                    border: `1px dashed ${maazColors.primary}`,
+                                    color: maazColors.primary,
+                                    borderRadius: '8px',
+                                    width: '100%'
+                                  }}
+                                >
+                                  <i className="ri-add-line me-2"></i> Add Experience
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                        </FormGroup>
-                      </Col>
-                      <Col md={6}>
-                        <FormGroup className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                            Date of Birth
-                          </Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.studentInfo.dateOfBirth}
-                          </div>
-                        </FormGroup>
+                        )}
                       </Col>
                     </Row>
+                  </TabPane>
 
-                    <FormGroup className="mb-3">
-                      <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                        Complete Address
-                      </Label>
-                      {isEditing ? (
-                        <Input
-                          type="textarea"
-                          name="address"
-                          rows="2"
-                          value={formData.address}
-                          onChange={handleInputChange}
-                          style={{
-                            borderRadius: '8px',
-                            border: `1px solid #E2E8F0`,
-                            padding: '10px 14px'
-                          }}
-                        />
-                      ) : (
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          lineHeight: '1.6'
-                        }}>
-                          {profile.address}
-                        </div>
-                      )}
-                    </FormGroup>
-                  </Form>
-                </Collapse>
-              </CardBody>
-            </Card>
-
-            {/* Student Information Section */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <div 
-                  className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
-                  onClick={() => toggleSection('student')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="d-flex align-items-center">
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: `${maazColors.success}15`,
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: '15px'
-                    }}>
-                      <i className={renderSectionIcon('student')} style={{ color: maazColors.success, fontSize: '20px' }}></i>
-                    </div>
-                    <div>
-                      <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                        Student Information
-                      </h5>
-                      <small className="text-muted">Academic and registration details</small>
-                    </div>
-                  </div>
-                  <i className={`ri-arrow-down-s-line ${activeSection === 'student' ? 'rotate-180' : ''}`} 
-                     style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
-                </div>
-
-                <Collapse isOpen={activeSection === 'student'}>
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Registration Number
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.registrationNo}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Roll Number
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.rollNo}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Current Semester/Year
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.currentSemester}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Program Duration
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.duration}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Admission Date
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.admissionDate}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Program End Date
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.studentInfo.endDate}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <div className="mb-3">
-                    <Label className="fw-medium mb-3 d-block" style={{ color: maazColors.dark }}>
-                      Student Skills & Achievements
-                    </Label>
-                    <div className="d-flex flex-wrap gap-2">
-                      {profile.skills.map((skill, index) => (
-                        <Badge 
-                          key={index}
-                          style={{
-                            backgroundColor: `${maazColors.primary}15`,
-                            color: maazColors.primary,
-                            padding: '8px 16px',
-                            borderRadius: '20px',
-                            fontWeight: '500',
-                            fontSize: '14px'
-                          }}
-                        >
-                          {skill}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </Collapse>
-              </CardBody>
-            </Card>
-
-            {/* Academic Institution Section */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <div 
-                  className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
-                  onClick={() => toggleSection('academic')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="d-flex align-items-center">
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: `${maazColors.warning}15`,
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: '15px'
-                    }}>
-                      <i className={renderSectionIcon('academic')} style={{ color: maazColors.warning, fontSize: '20px' }}></i>
-                    </div>
-                    <div>
-                      <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                        Academic Institution
-                      </h5>
-                      <small className="text-muted">Institute details and contact information</small>
-                    </div>
-                  </div>
-                  <i className={`ri-arrow-down-s-line ${activeSection === 'academic' ? 'rotate-180' : ''}`} 
-                     style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
-                </div>
-
-                <Collapse isOpen={activeSection === 'academic'}>
-                  <FormGroup className="mb-3">
-                    <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                      Institute Name
-                    </Label>
-                    <div style={{
-                      padding: '10px 14px',
-                      backgroundColor: maazColors.background,
-                      borderRadius: '8px',
-                      color: maazColors.dark,
-                      fontWeight: '500'
-                    }}>
-                      {profile.academicInfo.instituteName}
-                    </div>
-                  </FormGroup>
-
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Contact Person
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.academicInfo.contactPerson}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Contact Number
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.academicInfo.contactNo}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <FormGroup className="mb-3">
-                    <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                      Institute Address
-                    </Label>
-                    <div style={{
-                      padding: '10px 14px',
-                      backgroundColor: maazColors.background,
-                      borderRadius: '8px',
-                      color: maazColors.dark,
-                      lineHeight: '1.6'
-                    }}>
-                      {profile.academicInfo.instituteAddress}, {profile.academicInfo.tehsil}, {profile.academicInfo.district}, {profile.academicInfo.province} - {profile.academicInfo.postalCode}
-                    </div>
-                  </FormGroup>
-                </Collapse>
-              </CardBody>
-            </Card>
-
-            {/* Family Information Section */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <div 
-                  className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
-                  onClick={() => toggleSection('family')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="d-flex align-items-center">
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: `${maazColors.danger}15`,
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: '15px'
-                    }}>
-                      <i className={renderSectionIcon('family')} style={{ color: maazColors.danger, fontSize: '20px' }}></i>
-                    </div>
-                    <div>
-                      <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                        Family Information
-                      </h5>
-                      <small className="text-muted">Parent/Guardian details</small>
-                    </div>
-                  </div>
-                  <i className={`ri-arrow-down-s-line ${activeSection === 'family' ? 'rotate-180' : ''}`} 
-                     style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
-                </div>
-
-                <Collapse isOpen={activeSection === 'family'}>
-                  <div className="mb-4">
-                    <h6 className="fw-bold mb-3" style={{ color: maazColors.dark }}>Father's Information</h6>
+                  {/* Tab 3: Financial Information */}
+                  <TabPane tabId="3">
                     <Row>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Name</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.fatherInfo.name}
-                          </div>
-                        </div>
-                      </Col>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Occupation</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.fatherInfo.occupation}
-                          </div>
-                        </div>
+                      <Col lg={8}>
+                        {renderSection("Salary Information", "Compensation details", "ri-money-dollar-circle-line", "salary",
+                          <Form>
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Basic Salary (PKR)
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.salaryInfo.basicSalary}
+                                      onChange={(e) => handleNestedInputChange('salaryInfo', 'basicSalary', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.success,
+                                      fontWeight: '600',
+                                      fontSize: '16px'
+                                    }}>
+                                      PKR {formData.salaryInfo.basicSalary}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Total Salary (PKR)
+                                  </Label>
+                                  <div style={{
+                                    padding: '10px 14px',
+                                    backgroundColor: maazColors.background,
+                                    borderRadius: '8px',
+                                    color: maazColors.primary,
+                                    fontWeight: '600',
+                                    fontSize: '16px'
+                                  }}>
+                                    PKR {formData.salaryInfo.totalSalary}
+                                  </div>
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <Row>
+                              <Col md={4}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>
+                                    House Rent Allowance
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.salaryInfo.houseRentAllowance}
+                                      onChange={(e) => handleNestedInputChange('salaryInfo', 'houseRentAllowance', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      PKR {formData.salaryInfo.houseRentAllowance}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={4}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>
+                                    Medical Allowance
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.salaryInfo.medicalAllowance}
+                                      onChange={(e) => handleNestedInputChange('salaryInfo', 'medicalAllowance', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      PKR {formData.salaryInfo.medicalAllowance}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={4}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>
+                                    Transport Allowance
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.salaryInfo.transportAllowance}
+                                      onChange={(e) => handleNestedInputChange('salaryInfo', 'transportAllowance', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      PKR {formData.salaryInfo.transportAllowance}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <FormGroup className="mb-3">
+                              <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                Payment Method
+                              </Label>
+                              {isEditing ? (
+                                <Input
+                                  type="select"
+                                  value={formData.salaryInfo.paymentMethod}
+                                  onChange={(e) => handleNestedInputChange('salaryInfo', 'paymentMethod', e.target.value)}
+                                  style={{
+                                    borderRadius: '8px',
+                                    border: `1px solid #E2E8F0`,
+                                    padding: '10px 14px'
+                                  }}
+                                >
+                                  <option>Bank Transfer</option>
+                                  <option>Cheque</option>
+                                  <option>Cash</option>
+                                  <option>Digital Wallet</option>
+                                </Input>
+                              ) : (
+                                <div style={{
+                                  padding: '10px 14px',
+                                  backgroundColor: maazColors.background,
+                                  borderRadius: '8px',
+                                  color: maazColors.dark,
+                                  fontWeight: '500'
+                                }}>
+                                  {formData.salaryInfo.paymentMethod}
+                                </div>
+                              )}
+                            </FormGroup>
+                          </Form>
+                        )}
+
+                        {renderSection("Bank Account Details", "For salary disbursement", "ri-bank-line", "bank",
+                          <Form>
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Account Title *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.bankInfo.accountTitle}
+                                      onChange={(e) => handleNestedInputChange('bankInfo', 'accountTitle', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.bankInfo.accountTitle}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Bank Name *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.bankInfo.bankName}
+                                      onChange={(e) => handleNestedInputChange('bankInfo', 'bankName', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.bankInfo.bankName}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <Row>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    Account Number *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.bankInfo.accountNo}
+                                      onChange={(e) => handleNestedInputChange('bankInfo', 'accountNo', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.bankInfo.accountNo}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                              <Col md={6}>
+                                <FormGroup className="mb-3">
+                                  <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                    IBAN *
+                                  </Label>
+                                  {isEditing ? (
+                                    <Input
+                                      type="text"
+                                      value={formData.bankInfo.iban}
+                                      onChange={(e) => handleNestedInputChange('bankInfo', 'iban', e.target.value)}
+                                      style={{
+                                        borderRadius: '8px',
+                                        border: `1px solid #E2E8F0`,
+                                        padding: '10px 14px'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      padding: '10px 14px',
+                                      backgroundColor: maazColors.background,
+                                      borderRadius: '8px',
+                                      color: maazColors.dark,
+                                      fontWeight: '500'
+                                    }}>
+                                      {formData.bankInfo.iban}
+                                    </div>
+                                  )}
+                                </FormGroup>
+                              </Col>
+                            </Row>
+
+                            <FormGroup className="mb-3">
+                              <Label className="fw-medium" style={{ color: maazColors.dark }}>
+                                Branch Name
+                              </Label>
+                              {isEditing ? (
+                                <Input
+                                  type="text"
+                                  value={formData.bankInfo.branchName}
+                                  onChange={(e) => handleNestedInputChange('bankInfo', 'branchName', e.target.value)}
+                                  style={{
+                                    borderRadius: '8px',
+                                    border: `1px solid #E2E8F0`,
+                                    padding: '10px 14px'
+                                  }}
+                                />
+                              ) : (
+                                <div style={{
+                                  padding: '10px 14px',
+                                  backgroundColor: maazColors.background,
+                                  borderRadius: '8px',
+                                  color: maazColors.dark,
+                                  lineHeight: '1.6'
+                                }}>
+                                  {formData.bankInfo.branchName}
+                                </div>
+                              )}
+                            </FormGroup>
+                          </Form>
+                        )}
                       </Col>
                     </Row>
+                  </TabPane>
+
+                  {/* Tab 4: Certificates & Projects */}
+                  <TabPane tabId="4">
                     <Row>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Monthly Income</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            PKR {profile.fatherInfo.monthlyIncome}
+                      <Col lg={8}>
+                        {renderSection("Certifications", "Professional certifications and awards", "ri-award-line", "certifications",
+                          <div>
+                            <div className="row">
+                              {certificates.map(cert => (
+                                <Col md={6} key={cert.id} className="mb-3">
+                                  <Card className="border h-100">
+                                    <CardBody>
+                                      <div className="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                          <h6 className="fw-bold mb-1" style={{ color: maazColors.dark }}>{cert.name}</h6>
+                                          <p className="mb-1 text-muted">{cert.issuer}</p>
+                                          <small className="text-muted">Issued: {cert.date}</small>
+                                        </div>
+                                        <button
+                                          className="btn btn-link p-0"
+                                          onClick={() => handleRemoveCertificate(cert.id)}
+                                          style={{ color: maazColors.danger }}
+                                        >
+                                          <i className="ri-close-line"></i>
+                                        </button>
+                                      </div>
+                                    </CardBody>
+                                  </Card>
+                                </Col>
+                              ))}
+                            </div>
+
+                            {isEditing && (
+                              <div className="mt-4">
+                                <h6 className="fw-bold mb-3" style={{ color: maazColors.dark }}>Add New Certificate</h6>
+                                <Row className="g-2">
+                                  <Col md={6}>
+                                    <Input
+                                      type="text"
+                                      placeholder="Certificate Name"
+                                      value={newCertificate.name}
+                                      onChange={(e) => setNewCertificate({ ...newCertificate, name: e.target.value })}
+                                    />
+                                  </Col>
+                                  <Col md={4}>
+                                    <Input
+                                      type="text"
+                                      placeholder="Issuing Organization"
+                                      value={newCertificate.issuer}
+                                      onChange={(e) => setNewCertificate({ ...newCertificate, issuer: e.target.value })}
+                                    />
+                                  </Col>
+                                  <Col md={2}>
+                                    <Input
+                                      type="date"
+                                      value={newCertificate.date}
+                                      onChange={(e) => setNewCertificate({ ...newCertificate, date: e.target.value })}
+                                    />
+                                  </Col>
+                                </Row>
+                                <Button
+                                  onClick={handleAddCertificate}
+                                  className="mt-3"
+                                  style={{
+                                    backgroundColor: maazColors.primary,
+                                    borderColor: maazColors.primary
+                                  }}
+                                >
+                                  Add Certificate
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      </Col>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Contact Number</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.fatherInfo.contactNo}
+                        )}
+
+                        {renderSection("Projects", "Recent projects and assignments", "ri-projector-line", "projects",
+                          <div>
+                            <div className="table-responsive">
+                              <table className="table table-hover">
+                                <thead>
+                                  <tr>
+                                    <th>Project Name</th>
+                                    <th>Client</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    {isEditing && <th>Actions</th>}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {projects.map(project => (
+                                    <tr key={project.id}>
+                                      <td>{project.name}</td>
+                                      <td>{project.client}</td>
+                                      <td>{project.role}</td>
+                                      <td>
+                                        <Badge color={
+                                          project.status === 'Completed' ? 'success' :
+                                          project.status === 'In Progress' ? 'warning' : 'info'
+                                        }>
+                                          {project.status}
+                                        </Badge>
+                                      </td>
+                                      {isEditing && (
+                                        <td>
+                                          <button
+                                            className="btn btn-link p-0"
+                                            onClick={() => handleRemoveProject(project.id)}
+                                            style={{ color: maazColors.danger }}
+                                          >
+                                            <i className="ri-close-line"></i>
+                                          </button>
+                                        </td>
+                                      )}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            {isEditing && (
+                              <div className="mt-4">
+                                <h6 className="fw-bold mb-3" style={{ color: maazColors.dark }}>Add New Project</h6>
+                                <Row className="g-2">
+                                  <Col md={3}>
+                                    <Input
+                                      type="text"
+                                      placeholder="Project Name"
+                                      value={newProject.name}
+                                      onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+                                    />
+                                  </Col>
+                                  <Col md={3}>
+                                    <Input
+                                      type="text"
+                                      placeholder="Client"
+                                      value={newProject.client}
+                                      onChange={(e) => setNewProject({ ...newProject, client: e.target.value })}
+                                    />
+                                  </Col>
+                                  <Col md={3}>
+                                    <Input
+                                      type="text"
+                                      placeholder="Your Role"
+                                      value={newProject.role}
+                                      onChange={(e) => setNewProject({ ...newProject, role: e.target.value })}
+                                    />
+                                  </Col>
+                                  <Col md={3}>
+                                    <Input
+                                      type="select"
+                                      value={newProject.status}
+                                      onChange={(e) => setNewProject({ ...newProject, status: e.target.value })}
+                                    >
+                                      <option>In Progress</option>
+                                      <option>Completed</option>
+                                      <option>On Hold</option>
+                                      <option>Cancelled</option>
+                                    </Input>
+                                  </Col>
+                                </Row>
+                                <Button
+                                  onClick={handleAddProject}
+                                  className="mt-3"
+                                  style={{
+                                    backgroundColor: maazColors.primary,
+                                    borderColor: maazColors.primary
+                                  }}
+                                >
+                                  Add Project
+                                </Button>
+                              </div>
+                            )}
                           </div>
-                        </div>
+                        )}
                       </Col>
                     </Row>
-                  </div>
-
-                  <div>
-                    <h6 className="fw-bold mb-3" style={{ color: maazColors.dark }}>Mother's Information</h6>
-                    <Row>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Name</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.motherInfo.name}
-                          </div>
-                        </div>
-                      </Col>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Occupation</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.motherInfo.occupation}
-                          </div>
-                        </div>
-                      </Col>
-                    </Row>
-                    <Row>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Monthly Income</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            PKR {profile.motherInfo.monthlyIncome}
-                          </div>
-                        </div>
-                      </Col>
-                      <Col md={6}>
-                        <div className="mb-3">
-                          <Label className="fw-medium" style={{ color: maazColors.light, fontSize: '14px' }}>Contact Number</Label>
-                          <div style={{
-                            padding: '10px 14px',
-                            backgroundColor: maazColors.background,
-                            borderRadius: '8px',
-                            color: maazColors.dark,
-                            fontWeight: '500'
-                          }}>
-                            {profile.motherInfo.contactNo}
-                          </div>
-                        </div>
-                      </Col>
-                    </Row>
-                  </div>
-                </Collapse>
-              </CardBody>
-            </Card>
-
-            {/* Bank Details Section */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <div 
-                  className="d-flex align-items-center justify-content-between mb-3 cursor-pointer"
-                  onClick={() => toggleSection('bank')}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="d-flex align-items-center">
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: `${maazColors.accent}15`,
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: '15px'
-                    }}>
-                      <i className={renderSectionIcon('bank')} style={{ color: maazColors.accent, fontSize: '20px' }}></i>
-                    </div>
-                    <div>
-                      <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                        Bank Details
-                      </h5>
-                      <small className="text-muted">Account information for scholarship disbursement</small>
-                    </div>
-                  </div>
-                  <i className={`ri-arrow-down-s-line ${activeSection === 'bank' ? 'rotate-180' : ''}`} 
-                     style={{ fontSize: '24px', color: maazColors.primary, transition: 'transform 0.3s' }}></i>
-                </div>
-
-                <Collapse isOpen={activeSection === 'bank'}>
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Account Title
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.bankInfo.accountTitle}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Bank Name
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.bankInfo.bankName}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <Row>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Account Number
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.bankInfo.accountNo}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                    <Col md={6}>
-                      <FormGroup className="mb-3">
-                        <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                          Branch Code
-                        </Label>
-                        <div style={{
-                          padding: '10px 14px',
-                          backgroundColor: maazColors.background,
-                          borderRadius: '8px',
-                          color: maazColors.dark,
-                          fontWeight: '500'
-                        }}>
-                          {profile.bankInfo.branchCode}
-                        </div>
-                      </FormGroup>
-                    </Col>
-                  </Row>
-
-                  <FormGroup className="mb-3">
-                    <Label className="fw-medium" style={{ color: maazColors.dark }}>
-                      Bank Address
-                    </Label>
-                    <div style={{
-                      padding: '10px 14px',
-                      backgroundColor: maazColors.background,
-                      borderRadius: '8px',
-                      color: maazColors.dark,
-                      lineHeight: '1.6'
-                    }}>
-                      {profile.bankInfo.bankAddress}
-                    </div>
-                  </FormGroup>
-                </Collapse>
+                  </TabPane>
+                </TabContent>
               </CardBody>
             </Card>
           </Col>
+        </Row>
 
-          {/* Right Column - Quick Info and Actions */}
-          <Col lg={4}>
-            {/* Profile Summary Card */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody className="text-center">
-                <div className="mb-4">
-                  <div style={{
-                    width: '100px',
-                    height: '100px',
-                    backgroundColor: `${maazColors.primary}10`,
-                    borderRadius: '50%',
-                    margin: '0 auto',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '36px',
-                    color: maazColors.primary,
-                    fontWeight: 'bold',
-                    marginBottom: '20px'
-                  }}>
-                    {profile.fullName.charAt(0)}
-                  </div>
-                  <h4 className="fw-bold mb-1" style={{ color: maazColors.dark }}>
-                    {profile.fullName}
-                  </h4>
-                  <p className="text-muted mb-2">Scholarship Applicant</p>
-                  <Badge style={{
-                    backgroundColor: `${maazColors.success}15`,
-                    color: maazColors.success,
-                    padding: '6px 16px',
-                    borderRadius: '20px',
-                    fontWeight: '600'
-                  }}>
-                    Application Submitted
-                  </Badge>
-                </div>
-
-                <div className="d-flex justify-content-center gap-2 mb-4">
+        {/* Action Buttons */}
+        {isEditing && (
+          <Row className="mt-4">
+            <Col>
+              <Card className="border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+                <CardBody className="d-flex justify-content-end gap-3">
                   <Button
-                    className="flex-grow-1"
+                    onClick={handleCancel}
+                    style={{
+                      backgroundColor: 'transparent',
+                      border: `1px solid ${maazColors.light}`,
+                      color: maazColors.dark,
+                      borderRadius: '8px',
+                      fontWeight: '600',
+                      padding: '10px 30px'
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleSave}
                     style={{
                       backgroundColor: maazColors.primary,
                       borderColor: maazColors.primary,
                       borderRadius: '8px',
-                      fontWeight: '600'
+                      fontWeight: '600',
+                      padding: '10px 30px'
                     }}
                   >
-                    <i className="ri-file-pdf-line me-2"></i> View Form
+                    Save All Changes
                   </Button>
-                  <Button
-                    className="flex-grow-1"
-                    style={{
-                      backgroundColor: 'transparent',
-                      border: `1px solid ${maazColors.primary}`,
-                      color: maazColors.primary,
-                      borderRadius: '8px',
-                      fontWeight: '600'
-                    }}
-                  >
-                    <i className="ri-printer-line me-2"></i> Print
-                  </Button>
-                </div>
-              </CardBody>
-            </Card>
-
-            {/* Additional Sections Quick Access */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <h5 className="fw-bold mb-4" style={{ color: maazColors.dark }}>
-                  Additional Sections
-                </h5>
-                
-                <div className="mb-3">
-                  <Button
-                    className="w-100 mb-3 text-start"
-                    onClick={() => toggleSection('additional')}
-                    style={{
-                      backgroundColor: activeSection === 'additional' ? `${maazColors.primary}15` : 'transparent',
-                      border: `1px solid ${maazColors.primary}${activeSection === 'additional' ? '40' : '20'}`,
-                      color: maazColors.dark,
-                      borderRadius: '8px',
-                      padding: '12px 16px'
-                    }}
-                  >
-                    <div className="d-flex align-items-center">
-                      <i className="ri-book-open-line me-3" style={{ color: maazColors.primary }}></i>
-                      <div className="text-start">
-                        <div className="fw-medium">Religious Education</div>
-                        <small className="text-muted">Quran/Hifz classes</small>
-                      </div>
-                    </div>
-                  </Button>
-
-                  <Button
-                    className="w-100 mb-3 text-start"
-                    onClick={() => toggleSection('transport')}
-                    style={{
-                      backgroundColor: activeSection === 'transport' ? `${maazColors.primary}15` : 'transparent',
-                      border: `1px solid ${maazColors.primary}${activeSection === 'transport' ? '40' : '20'}`,
-                      color: maazColors.dark,
-                      borderRadius: '8px',
-                      padding: '12px 16px'
-                    }}
-                  >
-                    <div className="d-flex align-items-center">
-                      <i className="ri-car-line me-3" style={{ color: maazColors.primary }}></i>
-                      <div className="text-start">
-                        <div className="fw-medium">Transportation</div>
-                        <small className="text-muted">Travel arrangements</small>
-                      </div>
-                    </div>
-                  </Button>
-
-                  <Button
-                    className="w-100 text-start"
-                    onClick={() => toggleSection('history')}
-                    style={{
-                      backgroundColor: activeSection === 'history' ? `${maazColors.primary}15` : 'transparent',
-                      border: `1px solid ${maazColors.primary}${activeSection === 'history' ? '40' : '20'}`,
-                      color: maazColors.dark,
-                      borderRadius: '8px',
-                      padding: '12px 16px'
-                    }}
-                  >
-                    <div className="d-flex align-items-center">
-                      <i className="ri-history-line me-3" style={{ color: maazColors.primary }}></i>
-                      <div className="text-start">
-                        <div className="fw-medium">Scholarship History</div>
-                        <small className="text-muted">Previous awards</small>
-                      </div>
-                    </div>
-                  </Button>
-                </div>
-              </CardBody>
-            </Card>
-
-            {/* Application Status Card */}
-            <Card className="border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <h5 className="fw-bold mb-4" style={{ color: maazColors.dark }}>
-                  Application Status
-                </h5>
-                
-                <div className="mb-4">
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span style={{ color: maazColors.dark }}>Form Submitted</span>
-                    <i className="ri-checkbox-circle-fill" style={{ color: maazColors.success }}></i>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span style={{ color: maazColors.dark }}>Under Review</span>
-                    <i className="ri-time-fill" style={{ color: maazColors.warning }}></i>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span style={{ color: maazColors.dark }}>Documents Verified</span>
-                    <i className="ri-checkbox-circle-fill" style={{ color: maazColors.success }}></i>
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span style={{ color: maazColors.dark }}>Final Decision</span>
-                    <i className="ri-time-fill" style={{ color: maazColors.warning }}></i>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <Label className="fw-medium mb-2" style={{ color: maazColors.dark }}>
-                    Application ID
-                  </Label>
-                  <div style={{
-                    padding: '10px 14px',
-                    backgroundColor: maazColors.background,
-                    borderRadius: '8px',
-                    color: maazColors.primary,
-                    fontWeight: '600',
-                    fontSize: '14px'
-                  }}>
-                    SRF-{profile.studentInfo.registrationNo}
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                {isEditing && (
-                  <div className="mt-4">
-                    <Button
-                      className="w-100 mb-2"
-                      onClick={handleSave}
-                      style={{
-                        backgroundColor: maazColors.primary,
-                        borderColor: maazColors.primary,
-                        borderRadius: '8px',
-                        fontWeight: '600',
-                        padding: '12px'
-                      }}
-                    >
-                      Save All Changes
-                    </Button>
-                    <Button
-                      className="w-100"
-                      onClick={handleCancel}
-                      style={{
-                        backgroundColor: 'transparent',
-                        border: `1px solid ${maazColors.light}`,
-                        color: maazColors.dark,
-                        borderRadius: '8px',
-                        fontWeight: '600',
-                        padding: '12px'
-                      }}
-                    >
-                      Cancel Editing
-                    </Button>
-                  </div>
-                )}
-              </CardBody>
-            </Card>
-
-            {/* HELP Organization Info */}
-            <Card className="border-0 shadow-sm" style={{ borderRadius: '12px' }}>
-              <CardBody>
-                <h5 className="fw-bold mb-4" style={{ color: maazColors.dark }}>
-                  HELP Organization
-                </h5>
-                
-                <div className="mb-3">
-                  <div className="d-flex align-items-start mb-3">
-                    <i className="ri-map-pin-line me-3 mt-1" style={{ color: maazColors.primary }}></i>
-                    <div>
-                      <small className="fw-medium d-block" style={{ color: maazColors.dark }}>Address</small>
-                      <small className="text-muted">6th Liaqat Road Opposite Hamid Ali Shah Masjid, Sargodha 40100 Pakistan</small>
-                    </div>
-                  </div>
-                  
-                  <div className="d-flex align-items-center mb-3">
-                    <i className="ri-phone-line me-3" style={{ color: maazColors.primary }}></i>
-                    <div>
-                      <small className="fw-medium d-block" style={{ color: maazColors.dark }}>Phone</small>
-                      <small className="text-muted">+92 48 3740666</small>
-                    </div>
-                  </div>
-                  
-                  <div className="d-flex align-items-center mb-3">
-                    <i className="ri-mail-line me-3" style={{ color: maazColors.primary }}></i>
-                    <div>
-                      <small className="fw-medium d-block" style={{ color: maazColors.dark }}>Email</small>
-                      <small className="text-muted">info@helphumanity.net</small>
-                    </div>
-                  </div>
-                  
-                  <div className="d-flex align-items-center">
-                    <i className="ri-global-line me-3" style={{ color: maazColors.primary }}></i>
-                    <div>
-                      <small className="fw-medium d-block" style={{ color: maazColors.dark }}>Website</small>
-                      <small className="text-muted">www.helphumanity.net</small>
-                    </div>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
+                </CardBody>
+              </Card>
+            </Col>
+          </Row>
+        )}
       </Container>
     </div>
   );
