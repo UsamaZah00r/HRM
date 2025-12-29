@@ -29,15 +29,13 @@ window.addEventListener('unhandledrejection', (event) => {
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
-  <ErrorBoundary>
-    <Provider store={configureStore({})}>
-      <React.Fragment>
-        <BrowserRouter basename={process.env.PUBLIC_URL}>
-          <App />
-        </BrowserRouter>
-      </React.Fragment>
-    </Provider>
-  </ErrorBoundary>
+  <Provider store={configureStore({})}>
+    <React.Fragment>
+      <BrowserRouter basename={process.env.PUBLIC_URL}>
+        <App />
+      </BrowserRouter>
+    </React.Fragment>
+  </Provider>
 );
 
 // If you want to start measuring performance in your app, pass a function

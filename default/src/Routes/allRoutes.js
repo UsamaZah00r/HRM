@@ -238,6 +238,9 @@ import UserProfile from "../pages/Authentication/user-profile";
 
 import FileManager from "../pages/FileManager";
 import ToDoList from "../pages/ToDo";
+import JobProfile from "../pages/Job_Landing/Job/JobProfile";
+import AllJobsPage from "../pages/Job_Landing/Job/AllJobsPage";
+import JobDetailsPage from "../pages/Job_Landing/Job/JobDetailsPage";
 
 const authProtectedRoutes = [
   { path: "/dashboard-analytics", component: <DashboardAnalytics /> },
@@ -485,6 +488,9 @@ const publicRoutes = [
   { path: "/landing", component: <OnePage /> },
   { path: "/nft-landing", component: <NFTLanding /> },
   { path: "/job-landing", component: <JobLanding /> },
+  { path: "/job-landing/profile", component: <JobProfile /> },
+  { path: "/job-landing/alljobs", component: <AllJobsPage /> },
+  { path: "/job-landing/alljobs/job-details/:id", component: <JobDetailsPage /> },
 
   { path: "/auth-pass-change-basic", component: <BasicPasswCreate /> },
   { path: "/auth-pass-change-cover", component: <CoverPasswCreate /> },
