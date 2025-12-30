@@ -1,16 +1,12 @@
 import React from "react";
-import Blog from "./Blog";
-import Candidates from "./Candidates";
 import Categories from "./Categories";
-import Features from "./Features";
 import FindJob from "./FindJob";
 import Footer from "./Footer";
 import Home from "./Home";
 import Navbar from "./Navbar";
-import Process from "./Process";
 
 const JobLanding = () => {
-  document.title = "Job Landing | Velzon - React Admin & Dashboard Template";
+  document.title = "Job Landing | Maaz HRM";
 
   window.onscroll = function () {
     scrollFunction();

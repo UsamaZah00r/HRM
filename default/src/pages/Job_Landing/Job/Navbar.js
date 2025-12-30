@@ -167,31 +167,54 @@ const Navbar = () => {
             
             </Scrollspy>
 
-            <div className="d-flex gap-2">
+            {/* Profile Picture (Replaces Login/Register buttons) */}
+            <div className="d-flex align-items-center">
               <Link 
-                to="/auth-signin-basic" 
-                className="btn btn-outline-primary"
+                to="/job-landing/profile"
+                className="text-decoration-none d-flex align-items-center"
                 style={{
-                  borderColor: maazColors.primary,
-                  color: maazColors.primary,
-                  fontWeight: '600',
-                  borderRadius: '8px',
+                  padding: '4px 12px',
+                  borderRadius: '20px',
+                  backgroundColor: 'rgba(15, 76, 151, 0.05)',
+                  transition: 'all 0.3s ease',
+                  border: `1px solid ${maazColors.white}`,
                 }}
               >
-                <i className="ri-user-3-line align-bottom me-1"></i> Login
-              </Link>
-              <Link 
-                to="/auth-signup-basic" 
-                className="btn btn-primary"
-                style={{
-                  backgroundColor: maazColors.primary,
-                  borderColor: maazColors.primary,
-                  fontWeight: '600',
-                  borderRadius: '8px',
-                  backgroundImage: 'linear-gradient(135deg, #0F4C97 0%, #1a5fb4 100%)',
-                }}
-              >
-                <i className="ri-user-add-line align-bottom me-1"></i> Register
+                {/* Profile Picture */}
+                <div 
+                  className="rounded-circle d-flex align-items-center justify-content-center me-2"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    backgroundColor: maazColors.primary,
+                    color: maazColors.white,
+                    fontSize: '16px',
+                    fontWeight: 'bold',
+                  }}
+                >
+                  SJ
+                </div>
+                
+                {/* User Name */}
+                <div>
+                  <div 
+                    className="fw-medium"
+                    style={{
+                      color: maazColors.dark,
+                      fontSize: '14px',
+                    }}
+                  >
+                    Steven Job
+                  </div>
+                  <div 
+                    className="text-muted"
+                    style={{
+                      fontSize: '11px',
+                    }}
+                  >
+                    UI/UX Designer
+                  </div>
+                </div>
               </Link>
             </div>
           </Collapse>
@@ -243,17 +266,25 @@ const Navbar = () => {
             transition: transform 0.3s ease;
           }
           
-          .btn-primary:hover {
-            background-color: #0D3E7A !important;
-            border-color: #0D3E7A !important;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(15, 76, 151, 0.3);
+          /* Profile picture hover effect */
+          .rounded-circle:hover {
+            transform: scale(1.05);
+            transition: transform 0.3s ease;
           }
           
-          .btn-outline-primary:hover {
-            background-color: rgba(15, 76, 151, 0.05) !important;
-            color: #0F4C97 !important;
-            transform: translateY(-1px);
+          /* Profile link hover effect */
+          a[href="/job-landing/profile"]:hover {
+            background-color: rgba(15, 76, 151, 0.1) !important;
+            border-color: ${maazColors.accent} !important;
+          }
+          
+          /* Mobile responsive */
+          @media (max-width: 991px) {
+            .d-flex.align-items-center {
+              margin-top: 16px;
+              justify-content: center;
+              width: 100%;
+            }
           }
         `}</style>
       </nav>
