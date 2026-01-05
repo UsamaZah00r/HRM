@@ -154,7 +154,7 @@ const Navbar = () => {
                 </NavLink>
               </li>
               <li className="nav-item">
-                <NavLink className="fs-16" href="#findJob" style={{
+                <NavLink className="fs-16" href="/job-landing/alljobs" style={{
                   color: maazColors.dark,
                   fontWeight: '500',
                   padding: '8px 16px',
