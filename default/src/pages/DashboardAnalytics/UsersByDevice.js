@@ -69,7 +69,7 @@ const UsersByDevice = () => {
                                                 icon="users"
                                                 className="me-2 icon-sm"
                                             />
-                                            {chartData[0]}k</p></td>
+                                            {chartData && chartData.length > 0 ? chartData[0] : 0}k</p></td>
                                         <td className="text-end"><p className="text-success fw-medium fs-12 mb-0"><i className="ri-arrow-up-s-fill fs-5 align-middle"></i>2.08%</p></td>
                                     </tr>
                                     <tr>
@@ -79,7 +79,7 @@ const UsersByDevice = () => {
                                                 icon="users"
                                                 className="me-2 icon-sm"
                                             />
-                                            {chartData[1]}k</p></td>
+                                            {chartData && chartData.length > 1 ? chartData[1] : 0}k</p></td>
                                         <td className="text-end"><p className="text-danger fw-medium fs-12 mb-0"><i className="ri-arrow-down-s-fill fs-5 align-middle"></i>10.52%</p></td>
                                     </tr>
                                     <tr>
@@ -89,7 +89,7 @@ const UsersByDevice = () => {
                                                 icon="users"
                                                 className="me-2 icon-sm"
                                             />
-                                            {chartData[2]}k</p></td>
+                                            {chartData && chartData.length > 2 ? chartData[2] : 0}k</p></td>
                                         <td className="text-end"><p className="text-danger fw-medium fs-12 mb-0"><i className="ri-arrow-down-s-fill fs-5 align-middle"></i>7.36%</p></td>
                                     </tr>
                                 </tbody>

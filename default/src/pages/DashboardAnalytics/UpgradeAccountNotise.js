@@ -15,7 +15,7 @@ const UpgradeAccountNotise = () => {
                 <Col xs={12}>
                     <Card>
                         <CardBody className="p-0">
-                            <Alert className="alert alert-warning border-0 rounded-0 m-0 d-flex align-items-center" role="alert">
+                            <Alert timeout={0} className="alert alert-warning border-0 rounded-0 m-0 d-flex align-items-center" role="alert">
                                 <FeatherIcon
                                     icon="alert-triangle"
                                     className="text-warning me-2 icon-sm"

@@ -10,10 +10,10 @@ import Route from './Routes';
 // import { initFirebaseBackend } from "./helpers/firebase_helper";
 
 // Fake Backend 
-import fakeBackend from "./helpers/AuthType/fakeBackend";
+// import fakeBackend from "./helpers/AuthType/fakeBackend";
 
 // Activating fake backend
-fakeBackend();
+// fakeBackend();
 
 // const firebaseConfig = {
 //   apiKey: process.env.REACT_APP_APIKEY,
@@ -30,6 +30,22 @@ fakeBackend();
 // initFirebaseBackend(firebaseConfig);
 
 function App() {
+  // Set default authenticated user to bypass login
+  React.useEffect(() => {
+    const existingUser = sessionStorage.getItem("authUser");
+    if (!existingUser) {
+      const defaultUser = {
+        token: "default-bypass-token",
+        user: {
+          email: "user@example.com",
+          name: "Default User",
+          role: "Admin"
+        }
+      };
+      sessionStorage.setItem("authUser", JSON.stringify(defaultUser));
+    }
+  }, []);
+
   return (
     <React.Fragment>
       <Route />
