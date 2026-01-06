@@ -1,0 +1,429 @@
+import { useState, useEffect, useRef } from 'react'
+import {
+  FaBriefcase, FaArrowRight, FaPlayCircle, FaUserTie, FaBuilding, FaChartLine,
+  FaUserCircle, FaCheck, FaBolt, FaMobileAlt, FaUsers,
+  FaPhone, FaEnvelope, FaMapMarkerAlt, FaFacebook, FaTwitter, FaLinkedin, FaInstagram,
+  FaTimes
+} from 'react-icons/fa'
+
+function HomePage() {
+  const [showLoginModal, setShowLoginModal] = useState(false)
+  const [showRegisterModal, setShowRegisterModal] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState('candidate')
+  const [loginActiveTab, setLoginActiveTab] = useState('candidate')
+  const [registerActiveTab, setRegisterActiveTab] = useState('candidate')
+  const heroRef = useRef(null)
+
+  const [loginFormData, setLoginFormData] = useState({
+    email: '',
+    password: ''
+  })
+
+  const [registerFormData, setRegisterFormData] = useState({
+    name: '',
+    email: '',
+    password: ''
+  })
+
+  useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setShowLoginModal(false)
+        setShowRegisterModal(false)
+      }
+    }
+    window.addEventListener('keydown', handleEscape)
+    return () => window.removeEventListener('keydown', handleEscape)
+  }, [])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50)
+      if (heroRef.current) {
+        const scrolled = window.pageYOffset
+        if (scrolled < window.innerHeight) {
+          heroRef.current.style.transform = `translateY(${scrolled * 0.5}px)`
+        }
+      }
+    }
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  const handleNavClick = (e, href) => {
+    e.preventDefault()
+    if (href.startsWith('#')) {
+      const element = document.querySelector(href)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth' })
+      }
+    }
+    setMobileMenuOpen(false)
+  }
+
+  const handleLoginSubmit = (e) => {
+    e.preventDefault()
+    console.log('Login:', { ...loginFormData, type: loginActiveTab })
+    alert(`Login form submitted for ${loginActiveTab}. This is a demo.`)
+  }
+
+  const handleRegisterSubmit = (e) => {
+    e.preventDefault()
+    console.log('Register:', { ...registerFormData, type: registerActiveTab })
+    alert(`Registration form submitted for ${registerActiveTab}. This is a demo.`)
+  }
+
+  const features = [
+    {
+      icon: FaUserCircle,
+      title: 'Candidate Portal',
+      description: 'Self-service platform for job seekers to manage profiles, browse opportunities, and apply for positions.',
+      items: ['Profile Management', 'Job Browsing & Search', 'Easy Application Process', 'Real-time Notifications'],
+      linkText: 'Join as Candidate',
+      iconBg: 'from-indigo-500 to-purple-600',
+      featured: false
+    },
+    {
+      icon: FaBuilding,
+      title: 'Company Portal',
+      description: 'Complete hiring solution for companies to post jobs, review applications, and manage interviews.',
+      items: ['Job Posting & Management', 'Application Review System', 'Candidate Shortlisting', 'Interview Scheduling'],
+      linkText: 'Post Jobs Now',
+      iconBg: 'from-pink-500 to-red-500',
+      featured: true
+    }
+  ]
+
+  const candidateSteps = [
+    { number: '01', title: 'Register & Login', description: 'Create your account with email and password. Access your personalized dashboard instantly.' },
+    { number: '02', title: 'Complete Your Profile', description: 'Enter your personal details, education, experience, and skills. Pull detailed information anytime.' },
+    { number: '03', title: 'Browse & Apply', description: 'Explore thousands of job vacancies. Search, filter, and apply for positions that match your skills.' },
+    { number: '04', title: 'Get Hired', description: 'Receive notifications when shortlisted. Schedule interviews and land your dream job!' }
+  ]
+
+  const companySteps = [
+    { number: '01', title: 'Company Registration', description: 'Register your company with business details. Get verified and start posting jobs immediately.' },
+    { number: '02', title: 'Post Job Vacancies', description: 'Create compelling job posts with detailed descriptions, requirements, and benefits.' },
+    { number: '03', title: 'Review Applications', description: 'View all applications for your posted jobs. Review candidate profiles and qualifications.' },
+    { number: '04', title: 'Hire Top Talent', description: 'Shortlist candidates, schedule interviews automatically, and hire the best fit for your team.' }
+  ]
+
+  const benefits = [
+    { icon: FaBolt, title: 'Automated Workflows', description: 'Save time with automated email notifications, interview scheduling, and candidate updates.' },
+    { icon: FaUsers, title: 'Secure & Reliable', description: 'Enterprise-grade security with data encryption and privacy protection for all users.' },
+    { icon: FaMobileAlt, title: 'Fully Responsive', description: 'Access your dashboard from any device - desktop, tablet, or mobile. Work from anywhere.' },
+    { icon: FaChartLine, title: 'Real-time Analytics', description: 'Track applications, monitor performance, and make data-driven hiring decisions.' }
+  ]
+
+  return (
+    <div className="min-h-screen">
+      {/* Navigation */}
+      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled ? 'bg-white/95 backdrop-blur-lg shadow-md' : 'bg-white/95 backdrop-blur-sm shadow-sm'
+      }`}>
+        <div className="container mx-auto px-5">
+          <div className="flex items-center justify-between h-20">
+            <div className="flex items-center gap-2 text-xl font-bold text-indigo-600">
+              <FaBriefcase className="text-2xl" />
+              <span>Maaz Informatics HRM</span>
+            </div>
+            <ul className="hidden md:flex items-center gap-8">
+              <li><a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Home<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+              <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Features<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+              <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">How It Works<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+              <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Benefits<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+              <li><a href="#contact" onClick={(e) => handleNavClick(e, '#contact')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Contact<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+            </ul>
+            <div className="hidden md:flex items-center gap-4">
+              <button onClick={() => setShowLoginModal(true)} className="text-slate-800 font-semibold hover:text-indigo-600 transition-colors">Login</button>
+              <button onClick={() => setShowRegisterModal(true)} className="px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5">Get Started</button>
+            </div>
+            <button className="md:hidden flex flex-col gap-1.5" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+              <span className={`w-6 h-0.5 bg-slate-800 transition-all ${mobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
+              <span className={`w-6 h-0.5 bg-slate-800 transition-all ${mobileMenuOpen ? 'opacity-0' : ''}`}></span>
+              <span className={`w-6 h-0.5 bg-slate-800 transition-all ${mobileMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></span>
+            </button>
+          </div>
+          {mobileMenuOpen && (
+            <div className="md:hidden py-4 border-t border-slate-200">
+              <ul className="flex flex-col gap-4">
+                <li><a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Home</a></li>
+                <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Features</a></li>
+                <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">How It Works</a></li>
+                <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Benefits</a></li>
+                <li><a href="#contact" onClick={(e) => handleNavClick(e, '#contact')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Contact</a></li>
+                <li className="pt-4 flex flex-col gap-2">
+                  <button onClick={() => { setShowLoginModal(true); setMobileMenuOpen(false) }} className="text-slate-800 font-semibold hover:text-indigo-600 transition-colors text-left">Login</button>
+                  <button onClick={() => { setShowRegisterModal(true); setMobileMenuOpen(false) }} className="px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg w-full text-left">Get Started</button>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section id="home" className="relative min-h-screen flex items-center pt-32 pb-20 overflow-hidden bg-slate-50">
+        <div ref={heroRef} className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/30 to-purple-600/30 rounded-full blur-[80px] -top-48 -right-48 animate-float"></div>
+          <div className="absolute w-[400px] h-[400px] bg-gradient-to-br from-pink-500/30 to-red-500/30 rounded-full blur-[80px] -bottom-36 -left-36 animate-float" style={{ animationDelay: '5s' }}></div>
+          <div className="absolute w-[300px] h-[300px] bg-gradient-to-br from-blue-400/30 to-cyan-400/30 rounded-full blur-[80px] top-1/2 left-1/2 animate-float" style={{ animationDelay: '10s' }}></div>
+        </div>
+        <div className="container mx-auto px-5 relative z-10">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div className="text-center md:text-left">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-tight mb-6 text-slate-900">
+                Transform Your <span className="gradient-text">Recruitment</span> Journey
+              </h1>
+              <p className="text-xl text-slate-600 mb-8 leading-relaxed">
+                Connect talented candidates with leading companies through our intelligent HRM platform. 
+                Streamline hiring, automate workflows, and find perfect match.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 mb-12">
+                <button onClick={() => setShowRegisterModal(true)} className="px-8 py-4 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 flex items-center justify-center gap-2">
+                  <span>Start Hiring Today</span>
+                  <FaArrowRight />
+                </button>
+                <button onClick={() => { const element = document.querySelector('#features'); element?.scrollIntoView({ behavior: 'smooth' }) }} className="px-8 py-4 rounded-lg font-semibold text-indigo-600 border-2 border-indigo-600 hover:bg-indigo-600 hover:text-white transition-all flex items-center justify-center gap-2">
+                  <FaPlayCircle />
+                  <span>Watch Demo</span>
+                </button>
+              </div>
+              <div className="flex flex-wrap justify-center md:justify-start gap-8">
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">10K+</div><div className="text-sm text-slate-500 mt-1">Active Jobs</div></div>
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">50K+</div><div className="text-sm text-slate-500 mt-1">Candidates</div></div>
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">5K+</div><div className="text-sm text-slate-500 mt-1">Companies</div></div>
+              </div>
+            </div>
+            <div className="hidden md:block relative h-[500px]">
+              <div className="absolute top-0 left-0 bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 animate-float-card">
+                <FaUserTie className="text-4xl text-indigo-600" />
+                <span className="font-semibold text-slate-800">Candidate Portal</span>
+              </div>
+              <div className="absolute top-1/2 right-0 -translate-y-1/2 bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 animate-float-card" style={{ animationDelay: '2s' }}>
+                <FaBuilding className="text-4xl text-pink-600" />
+                <span className="font-semibold text-slate-800">Company Portal</span>
+              </div>
+              <div className="absolute bottom-0 left-1/4 bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center gap-4 animate-float-card" style={{ animationDelay: '4s' }}>
+                <FaChartLine className="text-4xl text-cyan-600" />
+                <span className="font-semibold text-slate-800">Analytics</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="py-24 bg-white">
+        <div className="container mx-auto px-5">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">Features</span>
+            <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-slate-900">Two Powerful Portals, One Platform</h2>
+            <p className="text-lg text-slate-600 leading-relaxed">Experience seamless recruitment with dedicated portals for candidates and companies</p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {features.map((feature, index) => {
+              const Icon = feature.icon
+              return (
+                <div key={index} className={`relative bg-white p-8 rounded-2xl shadow-lg transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 ${feature.featured ? 'border-indigo-500 bg-gradient-to-br from-indigo-50/50 to-purple-50/50' : 'border-transparent hover:border-indigo-500'}`}>
+                  {feature.featured && <div className="absolute -top-3 right-8 px-4 py-1 gradient-primary text-white rounded-full text-xs font-semibold">Most Popular</div>}
+                  <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${feature.iconBg} flex items-center justify-center text-white text-2xl mb-6`}><Icon /></div>
+                  <h3 className="text-2xl font-bold mb-4 text-slate-900">{feature.title}</h3>
+                  <p className="text-slate-600 mb-6 leading-relaxed">{feature.description}</p>
+                  <ul className="space-y-3 mb-8">
+                    {feature.items.map((item, i) => (
+                      <li key={i} className="flex items-center gap-3 text-slate-700">
+                        <FaCheck className="text-green-500 text-sm flex-shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <button onClick={() => setShowRegisterModal(true)} className="flex items-center gap-2 text-indigo-600 font-semibold hover:gap-4 transition-all">
+                    {feature.linkText}
+                    <FaArrowRight />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section id="how-it-works" className="py-24 bg-slate-50">
+        <div className="container mx-auto px-5">
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">Process</span>
+            <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-slate-900">How It Works</h2>
+            <p className="text-lg text-slate-600 leading-relaxed">Simple, efficient, and automated recruitment process</p>
+          </div>
+          <div className="flex justify-center gap-4 mb-12">
+            <button onClick={() => setActiveTab('candidate')} className={`px-8 py-3 rounded-lg font-semibold transition-all ${activeTab === 'candidate' ? 'gradient-primary text-white shadow-lg' : 'bg-white text-slate-800 border-2 border-slate-200 hover:border-indigo-500'}`}>For Candidates</button>
+            <button onClick={() => setActiveTab('company')} className={`px-8 py-3 rounded-lg font-semibold transition-all ${activeTab === 'company' ? 'gradient-primary text-white shadow-lg' : 'bg-white text-slate-800 border-2 border-slate-200 hover:border-indigo-500'}`}>For Companies</button>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {(activeTab === 'candidate' ? candidateSteps : companySteps).map((step, index) => (
+              <div key={index} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1">
+                <div className="text-5xl font-extrabold gradient-text mb-4">{step.number}</div>
+                <h3 className="text-xl font-bold mb-3 text-slate-900">{step.title}</h3>
+                <p className="text-slate-600 leading-relaxed">{step.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section id="benefits" className="py-24 bg-white">
+        <div className="container mx-auto px-5">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">Why Choose Us</span>
+              <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-slate-900">Streamlined Recruitment Made Simple</h2>
+              <p className="text-lg text-slate-600 mb-8 leading-relaxed">Experience the future of hiring with automated workflows, intelligent matching, and seamless communication.</p>
+              <div className="space-y-6">
+                {benefits.map((benefit, index) => {
+                  const Icon = benefit.icon
+                  return (
+                    <div key={index} className="flex gap-6">
+                      <div className="w-14 h-14 rounded-xl gradient-primary flex items-center justify-center text-white text-xl flex-shrink-0"><Icon /></div>
+                      <div>
+                        <h4 className="text-xl font-bold mb-2 text-slate-900">{benefit.title}</h4>
+                        <p className="text-slate-600 leading-relaxed">{benefit.description}</p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="flex justify-center">
+              <div className="gradient-primary p-12 rounded-3xl text-white text-center shadow-2xl max-w-md w-full">
+                <FaUsers className="text-6xl mx-auto mb-8 opacity-90" />
+                <div className="grid grid-cols-2 gap-8">
+                  <div><div className="text-4xl font-extrabold mb-2">98%</div><div className="text-sm opacity-90">Satisfaction Rate</div></div>
+                  <div><div className="text-4xl font-extrabold mb-2">24/7</div><div className="text-sm opacity-90">Support Available</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-24 gradient-primary text-white">
+        <div className="container mx-auto px-5 text-center">
+          <h2 className="text-4xl md:text-5xl font-extrabold mb-4">Ready to Transform Your Hiring Process?</h2>
+          <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">Join thousands of companies and candidates already using Maaz Informatics HRM</p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button onClick={() => setShowRegisterModal(true)} className="px-8 py-4 rounded-lg font-semibold bg-white text-indigo-600 shadow-lg hover:shadow-xl transition-all hover:-translate-y-1 flex items-center justify-center gap-2">
+              <span>Get Started Free</span>
+              <FaArrowRight />
+            </button>
+            <button onClick={() => { const element = document.querySelector('#contact'); element?.scrollIntoView({ behavior: 'smooth' }) }} className="px-8 py-4 rounded-lg font-semibold bg-transparent border-2 border-white text-white hover:bg-white hover:text-indigo-600 transition-all flex items-center justify-center gap-2">
+              <FaPhone />
+              <span>Contact Sales</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer id="contact" className="bg-slate-900 text-white pt-16 pb-8">
+        <div className="container mx-auto px-5">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
+            <div>
+              <div className="flex items-center gap-2 text-xl font-bold mb-4">
+                <FaBriefcase className="text-2xl" />
+                <span>Maaz Informatics HRM</span>
+              </div>
+              <p className="text-slate-400 mb-6 leading-relaxed">Streamlining recruitment through intelligent automation and seamless user experience.</p>
+              <div className="flex gap-4">
+                <a href="#" className="w-10 h-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center transition-all hover:-translate-y-1"><FaFacebook /></a>
+                <a href="#" className="w-10 h-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center transition-all hover:-translate-y-1"><FaTwitter /></a>
+                <a href="#" className="w-10 h-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center transition-all hover:-translate-y-1"><FaLinkedin /></a>
+                <a href="#" className="w-10 h-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center transition-all hover:-translate-y-1"><FaInstagram /></a>
+              </div>
+            </div>
+            <div>
+              <h4 className="text-lg font-bold mb-4">Platform</h4>
+              <ul className="space-y-3">
+                <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Features</a></li>
+                <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">How It Works</a></li>
+                <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Benefits</a></li>
+                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Pricing</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-lg font-bold mb-4">For Users</h4>
+              <ul className="space-y-3">
+                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Candidate Portal</a></li>
+                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Company Portal</a></li>
+                <li><a href="#contact" onClick={(e) => handleNavClick(e, '#contact')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Support</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-lg font-bold mb-4">Contact</h4>
+              <ul className="space-y-3">
+                <li className="flex items-center gap-2 text-slate-400"><FaEnvelope className="text-sm" /><span>info@maazinformatics.com</span></li>
+                <li className="flex items-center gap-2 text-slate-400"><FaPhone className="text-sm" /><span>+1 (555) 123-4567</span></li>
+                <li className="flex items-center gap-2 text-slate-400"><FaMapMarkerAlt className="text-sm" /><span>123 Business St, City, Country</span></li>
+              </ul>
+            </div>
+          </div>
+          <div className="pt-8 border-t border-slate-800 text-center text-slate-400">
+            <p>&copy; 2024 Maaz Informatics HRM. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Login Modal */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}>
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease]" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowLoginModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
+              <FaTimes className="text-2xl" />
+            </button>
+            <h2 className="text-3xl font-bold mb-6 text-slate-900">Login to Your Account</h2>
+            <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg">
+              <button onClick={() => setLoginActiveTab('candidate')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${loginActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
+              <button onClick={() => setLoginActiveTab('company')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${loginActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
+            </div>
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <input type="email" name="email" placeholder="Email Address" value={loginFormData.email} onChange={(e) => setLoginFormData({...loginFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+              <input type="password" name="password" placeholder="Password" value={loginFormData.password} onChange={(e) => setLoginFormData({...loginFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+              <button type="submit" className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all">Login</button>
+            </form>
+            <p className="text-center mt-6 text-slate-600">Don't have an account? <button onClick={() => { setShowLoginModal(false); setShowRegisterModal(true) }} className="text-indigo-600 font-semibold hover:underline">Register here</button></p>
+          </div>
+        </div>
+      )}
+
+      {/* Register Modal */}
+      {showRegisterModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowRegisterModal(false)}>
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease]" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowRegisterModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
+              <FaTimes className="text-2xl" />
+            </button>
+            <h2 className="text-3xl font-bold mb-6 text-slate-900">Create Your Account</h2>
+            <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg">
+              <button onClick={() => setRegisterActiveTab('candidate')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
+              <button onClick={() => setRegisterActiveTab('company')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
+            </div>
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <input type="text" name="name" placeholder={registerActiveTab === 'candidate' ? 'Full Name' : 'Company Name'} value={registerFormData.name} onChange={(e) => setRegisterFormData({...registerFormData, name: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+              <input type="email" name="email" placeholder="Email Address" value={registerFormData.email} onChange={(e) => setRegisterFormData({...registerFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+              <input type="password" name="password" placeholder="Password" value={registerFormData.password} onChange={(e) => setRegisterFormData({...registerFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+              <button type="submit" className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all">Register</button>
+            </form>
+            <p className="text-center mt-6 text-slate-600">Already have an account? <button onClick={() => { setShowRegisterModal(false); setShowLoginModal(true) }} className="text-indigo-600 font-semibold hover:underline">Login here</button></p>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default HomePage
