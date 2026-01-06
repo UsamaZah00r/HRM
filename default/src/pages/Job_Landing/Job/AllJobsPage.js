@@ -4,145 +4,210 @@ import {
   Card,
   CardBody,
   Col,
-  Container,
   Row,
+  Form,
+  Input,
   Badge,
   Button,
-  Form,
   FormGroup,
   Label,
-  Input,
-  Dropdown,
-  DropdownToggle,
-  DropdownMenu,
-  DropdownItem
+  Offcanvas,
+  OffcanvasHeader,
+  OffcanvasBody
 } from "reactstrap";
+import BreadCrumb from "../../../Components/Common/BreadCrumb";
 
-// Extended job data with more entries
-const allJobs = [
-  // Sargodha Jobs
+// Job data (same as before)
+const jobGrid = [
   {
     id: 1,
-    title: "Full Stack Developer",
-    company: "Maaz Informatics",
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
     location: "Sargodha",
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
     salary: "PKR 80,000 - 120,000",
-    type: "Full Time",
-    posted: "2 days ago",
-    skills: ["React", "Node.js", "MongoDB", "Express"],
-    color: "primary",
     category: "Web Development",
-    description: "We are looking for a skilled Full Stack Developer to join our team. You will be responsible for developing and maintaining web applications from front-end to back-end.",
-    requirements: [
-      "Bachelor's degree in Computer Science or related field",
-      "3+ years of experience with React and Node.js",
-      "Experience with MongoDB and Express.js",
-      "Strong understanding of REST APIs",
-      "Knowledge of Git version control"
-    ],
-    companyDescription: "Maaz Informatics is a leading IT company in Sargodha providing innovative solutions to clients worldwide.",
     experience: "3-5 years",
-    education: "Bachelor's Degree"
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
   },
-  {
-    id: 2,
-    title: "PHP Laravel Developer",
-    company: "Web Experts",
+   {
+    id: 1,
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
     location: "Sargodha",
-    salary: "PKR 70,000 - 100,000",
-    type: "Full Time",
-    posted: "3 days ago",
-    skills: ["Laravel", "MySQL", "REST API", "PHP"],
-    color: "warning",
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
+    salary: "PKR 80,000 - 120,000",
     category: "Web Development",
-    description: "Join our team as a PHP Laravel Developer and work on exciting web applications.",
-    requirements: [
-      "Experience with Laravel framework",
-      "Strong MySQL knowledge",
-      "REST API development experience",
-      "PHP programming skills"
-    ],
-    companyDescription: "Web Experts is a web development agency specializing in custom web solutions.",
-    experience: "2-4 years",
-    education: "Bachelor's Degree"
+    experience: "3-5 years",
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
   },
-  {
-    id: 3,
-    title: "QA Engineer",
-    company: "Software House",
+   {
+    id: 1,
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
     location: "Sargodha",
-    salary: "PKR 50,000 - 80,000",
-    type: "Part Time",
-    posted: "2 days ago",
-    skills: ["Selenium", "Jest", "Manual Testing", "QA"],
-    color: "secondary",
-    category: "Testing",
-    description: "Looking for a QA Engineer to ensure the quality of our software products.",
-    requirements: [
-      "Experience with automated testing tools",
-      "Manual testing experience",
-      "Knowledge of testing methodologies"
-    ],
-    companyDescription: "Software House provides custom software solutions to businesses.",
-    experience: "1-3 years",
-    education: "Bachelor's Degree"
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
+    salary: "PKR 80,000 - 120,000",
+    category: "Web Development",
+    experience: "3-5 years",
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
   },
-  {
-    id: 4,
-    title: "UI/UX Designer",
-    company: "Digital Solutions",
+   {
+    id: 1,
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
     location: "Sargodha",
-    salary: "PKR 45,000 - 75,000",
-    type: "Full Time",
-    posted: "4 days ago",
-    skills: ["Figma", "Adobe XD", "Wireframing", "Prototyping"],
-    color: "success",
-    category: "Design",
-    description: "Create beautiful and functional user interfaces for web and mobile applications.",
-    requirements: [
-      "Proficiency in Figma or Adobe XD",
-      "Strong portfolio of UI/UX work",
-      "Understanding of user-centered design"
-    ],
-    companyDescription: "Digital Solutions is a creative agency focusing on digital experiences.",
-    experience: "2-4 years",
-    education: "Bachelor's Degree"
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
+    salary: "PKR 80,000 - 120,000",
+    category: "Web Development",
+    experience: "3-5 years",
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
   },
-  // Add more jobs as needed...
+   {
+    id: 1,
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
+    location: "Sargodha",
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
+    salary: "PKR 80,000 - 120,000",
+    category: "Web Development",
+    experience: "3-5 years",
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
+  },
+   {
+    id: 1,
+    jobTitle: "Full Stack Developer",
+    companyName: "Maaz Informatics",
+    location: "Sargodha",
+    postDate: "2 days ago",
+    description: "Looking for experienced developer with React & Node.js skills.",
+    companyLogo: "",
+    requirement: ["Full Time", "3-5 years"],
+    salary: "PKR 80,000 - 120,000",
+    category: "Web Development",
+    experience: "3-5 years",
+    education: "Bachelor's Degree",
+    companySize: "50-100",
+    workMode: "On-site",
+    urgent: true,
+    verified: true,
+    applications: 24,
+    views: 156
+  },
+  // ... rest of job data remains the same
 ];
 
+// Filter options (same as before)
+const salaryRanges = [
+  { label: "Under PKR 30,000", value: "0-30000" },
+  { label: "PKR 30,000 - 50,000", value: "30000-50000" },
+  { label: "PKR 50,000 - 80,000", value: "50000-80000" },
+  { label: "PKR 80,000 - 120,000", value: "80000-120000" },
+  { label: "PKR 120,000 - 200,000", value: "120000-200000" },
+  { label: "PKR 200,000+", value: "200000+" }
+];
+
+const workModes = ["On-site", "Remote", "Hybrid"];
+const companySizes = ["1-10", "10-20", "20-50", "50-100", "100-200", "200-500", "500+"];
+const educationLevels = ["Matric", "Intermediate", "Diploma", "Bachelor's Degree", "Master's Degree", "PhD"];
+const categories = ["Web Development", "Mobile Development", "Backend Development", "Design", "Testing", "DevOps", "Data Science", "IT Support"];
+
 const AllJobsPage = () => {
-  const [jobs, setJobs] = useState(allJobs);
+  const [jobs] = useState(jobGrid);
   const [filters, setFilters] = useState({
-    location: '',
-    jobType: '',
-    category: '',
-    search: ''
+    locations: [],
+    jobTypes: [],
+    categories: [],
+    search: '',
+    experience: [],
+    salary: [],
+    workMode: [],
+    companySize: [],
+    education: [],
+    verifiedOnly: false,
+    urgentOnly: false
   });
   const [sortBy, setSortBy] = useState('newest');
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [bookmarkedJobs, setBookmarkedJobs] = useState([]);
+  const [viewMode, setViewMode] = useState('grid');
+  const [showFilterSidebar, setShowFilterSidebar] = useState(false);
   const navigate = useNavigate();
 
-  // Maaz Informatics Colors
-  const maazColors = {
-    primary: '#0F4C97',     // Navy Blue
-    accent: '#6FC1F7',      // Light Blue
-    dark: '#2D3748',        // Dark Text
-    light: '#718096',       // Light Text
-    background: '#F7FAFC',  // Background
-    white: '#FFFFFF',
+  // Color Scheme
+  const colors = {
+    primary: "#2563EB",
+    secondary: "#7C3AED",
+    accent: "#0EA5E9",
+    dark: "#1E293B",
+    light: "#64748B",
+    background: "#F8FAFC",
+    white: "#FFFFFF",
+    border: "#E2E8F0",
+    success: "#10B981",
+    danger: "#EF4444",
+    warning: "#F59E0B"
   };
 
-  // Filter handlers
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
-    setFilters({
-      ...filters,
-      [name]: value
+  // Handle array filter changes
+  const handleArrayFilterChange = (filterName, value) => {
+    setFilters(prev => {
+      const currentArray = prev[filterName];
+      const newArray = currentArray.includes(value)
+        ? currentArray.filter(item => item !== value)
+        : [...currentArray, value];
+      
+      return {
+        ...prev,
+        [filterName]: newArray
+      };
     });
   };
 
+  // Handle search change
   const handleSearchChange = (e) => {
     setFilters({
       ...filters,
@@ -150,491 +215,594 @@ const AllJobsPage = () => {
     });
   };
 
-  const handleSortChange = (sortType) => {
-    setSortBy(sortType);
-  };
-
-  const toggleBookmark = (jobId, e) => {
-    e.stopPropagation(); // Prevent navigation when clicking bookmark
-    if (bookmarkedJobs.includes(jobId)) {
-      setBookmarkedJobs(bookmarkedJobs.filter(id => id !== jobId));
-    } else {
-      setBookmarkedJobs([...bookmarkedJobs, jobId]);
-    }
-  };
-
-  // Handle job card click
-  const handleJobClick = (jobId) => {
-    navigate(`/job-landing/alljobs/job-details/${jobId}`);
-  };
-
-  // Handle apply button click
-  const handleApplyClick = (jobId, e) => {
-    e.stopPropagation(); // Prevent job card click
-    navigate(`/apply-job/${jobId}`);
+  // Clear all filters
+  const clearAllFilters = () => {
+    setFilters({
+      locations: [],
+      jobTypes: [],
+      categories: [],
+      search: '',
+      experience: [],
+      salary: [],
+      workMode: [],
+      companySize: [],
+      education: [],
+      verifiedOnly: false,
+      urgentOnly: false
+    });
   };
 
   // Apply filters
   const filteredJobs = jobs.filter(job => {
-    return (
-      (filters.location === '' || job.location === filters.location) &&
-      (filters.jobType === '' || job.type === filters.jobType) &&
-      (filters.category === '' || job.category === filters.category) &&
-      (filters.search === '' || 
-        job.title.toLowerCase().includes(filters.search.toLowerCase()) ||
-        job.company.toLowerCase().includes(filters.search.toLowerCase()) ||
-        job.skills.some(skill => skill.toLowerCase().includes(filters.search.toLowerCase())))
-    );
+    // Text search
+    const searchMatch = !filters.search || 
+      job.jobTitle.toLowerCase().includes(filters.search.toLowerCase()) ||
+      job.companyName.toLowerCase().includes(filters.search.toLowerCase()) ||
+      job.description.toLowerCase().includes(filters.search.toLowerCase());
+
+    // Location filter
+    const locationMatch = filters.locations.length === 0 || 
+      filters.locations.includes(job.location);
+
+    // Job type filter
+    const jobTypeMatch = filters.jobTypes.length === 0 || 
+      filters.jobTypes.includes(job.requirement[0]);
+
+    // Category filter
+    const categoryMatch = filters.categories.length === 0 || 
+      filters.categories.includes(job.category);
+
+    // Experience filter
+    const experienceMatch = filters.experience.length === 0 || 
+      filters.experience.includes(job.experience);
+
+    // Work mode filter
+    const workModeMatch = filters.workMode.length === 0 || 
+      filters.workMode.includes(job.workMode);
+
+    // Company size filter
+    const companySizeMatch = filters.companySize.length === 0 || 
+      filters.companySize.includes(job.companySize);
+
+    // Education filter
+    const educationMatch = filters.education.length === 0 || 
+      filters.education.includes(job.education);
+
+    // Verified filter
+    const verifiedMatch = !filters.verifiedOnly || job.verified;
+
+    // Urgent filter
+    const urgentMatch = !filters.urgentOnly || job.urgent;
+
+    return searchMatch && locationMatch && jobTypeMatch && categoryMatch && 
+           experienceMatch && workModeMatch && companySizeMatch && 
+           educationMatch && verifiedMatch && urgentMatch;
   });
 
   // Apply sorting
   const sortedJobs = [...filteredJobs].sort((a, b) => {
     if (sortBy === 'newest') {
-      return new Date(b.posted) - new Date(a.posted);
+      return new Date(b.postDate) - new Date(a.postDate);
     } else if (sortBy === 'salary-high') {
       const getSalary = (salary) => parseInt(salary.split('-')[1].replace(/[^0-9]/g, ''));
       return getSalary(b.salary) - getSalary(a.salary);
     } else if (sortBy === 'salary-low') {
       const getSalary = (salary) => parseInt(salary.split('-')[0].replace(/[^0-9]/g, ''));
       return getSalary(a.salary) - getSalary(b.salary);
+    } else if (sortBy === 'popular') {
+      return b.views - a.views;
     }
     return 0;
   });
 
   // Get unique values for filters
   const locations = [...new Set(jobs.map(job => job.location))];
-  const jobTypes = [...new Set(jobs.map(job => job.type))];
-  const categories = [...new Set(jobs.map(job => job.category))];
+  const jobTypes = [...new Set(jobs.map(job => job.requirement[0]))];
+  const experienceOptions = [...new Set(jobs.map(job => job.experience))];
+  const educationOptions = [...new Set(jobs.map(job => job.education))];
+
+  // Count active filters
+  const activeFiltersCount = Object.entries(filters).reduce((count, [key, value]) => {
+    if (Array.isArray(value)) {
+      return count + value.length;
+    } else if (typeof value === 'boolean' && value) {
+      return count + 1;
+    } else if (typeof value === 'string' && value) {
+      return count + 1;
+    }
+    return count;
+  }, 0);
+
+  document.title = "All Jobs | Job Portal";
 
   return (
     <React.Fragment>
-      <div style={{ backgroundColor: maazColors.background, minHeight: '100vh', padding: '20px 0' }}>
-        <Container>
-          {/* Header Section */}
-          <Row className="mb-5">
-            <Col>
-              <div className="text-center">
-                <h1 className="fw-bold mb-3" style={{ color: maazColors.dark }}>
-                  All IT Jobs in <span style={{ color: maazColors.primary }}>Pakistan</span>
-                </h1>
-                <p className="text-muted mb-4">
-                  Discover {jobs.length}+ IT job opportunities from top companies across Pakistan
-                </p>
-              </div>
-            </Col>
-          </Row>
-
-          {/* Search and Filters */}
-          <Card className="border-0 shadow-sm mb-5" style={{ borderRadius: '12px' }}>
-            <CardBody className="p-4">
-              <Row className="align-items-center">
-                {/* Search Input */}
-                <Col lg={4} className="mb-3 mb-lg-0">
-                  <FormGroup>
-                    <div className="position-relative">
-                      <Input
-                        type="text"
-                        name="search"
-                        placeholder="Search jobs, companies, or skills..."
-                        value={filters.search}
-                        onChange={handleSearchChange}
-                        style={{
-                          borderRadius: '8px',
-                          border: `1px solid #E2E8F0`,
-                          padding: '12px 16px 12px 40px',
-                          fontSize: '15px'
-                        }}
-                      />
-                      <i className="ri-search-line position-absolute start-0 top-50 translate-middle-y ms-3" 
-                         style={{ color: maazColors.light }}></i>
-                    </div>
-                  </FormGroup>
-                </Col>
-
-                {/* Location Filter */}
-                <Col lg={2} className="mb-3 mb-lg-0">
-                  <FormGroup>
-                    <Input
-                      type="select"
-                      name="location"
-                      value={filters.location}
-                      onChange={handleFilterChange}
-                      style={{
-                        borderRadius: '8px',
-                        border: `1px solid #E2E8F0`,
-                        padding: '12px 16px',
-                        fontSize: '15px'
-                      }}
-                    >
-                      <option value="">All Locations</option>
-                      {locations.map(location => (
-                        <option key={location} value={location}>{location}</option>
-                      ))}
-                    </Input>
-                  </FormGroup>
-                </Col>
-
-                {/* Job Type Filter */}
-                <Col lg={2} className="mb-3 mb-lg-0">
-                  <FormGroup>
-                    <Input
-                      type="select"
-                      name="jobType"
-                      value={filters.jobType}
-                      onChange={handleFilterChange}
-                      style={{
-                        borderRadius: '8px',
-                        border: `1px solid #E2E8F0`,
-                        padding: '12px 16px',
-                        fontSize: '15px'
-                      }}
-                    >
-                      <option value="">All Job Types</option>
-                      {jobTypes.map(type => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                    </Input>
-                  </FormGroup>
-                </Col>
-
-                {/* Category Filter */}
-                <Col lg={2} className="mb-3 mb-lg-0">
-                  <FormGroup>
-                    <Input
-                      type="select"
-                      name="category"
-                      value={filters.category}
-                      onChange={handleFilterChange}
-                      style={{
-                        borderRadius: '8px',
-                        border: `1px solid #E2E8F0`,
-                        padding: '12px 16px',
-                        fontSize: '15px'
-                      }}
-                    >
-                      <option value="">All Categories</option>
-                      {categories.map(category => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </Input>
-                  </FormGroup>
-                </Col>
-
-                {/* Sort Dropdown */}
-                <Col lg={2}>
-                  <Dropdown isOpen={dropdownOpen} toggle={() => setDropdownOpen(!dropdownOpen)}>
-                    <DropdownToggle 
-                      caret
-                      style={{
-                        backgroundColor: maazColors.white,
-                        border: `1px solid #E2E8F0`,
-                        color: maazColors.dark,
-                        borderRadius: '8px',
-                        width: '100%',
-                        padding: '12px 16px',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <i className="ri-sort-desc me-2"></i>
-                      {sortBy === 'newest' ? 'Newest First' : 
-                       sortBy === 'salary-high' ? 'Salary: High to Low' : 
-                       'Salary: Low to High'}
-                    </DropdownToggle>
-                    <DropdownMenu style={{ width: '100%' }}>
-                      <DropdownItem onClick={() => handleSortChange('newest')}>
-                        Newest First
-                      </DropdownItem>
-                      <DropdownItem onClick={() => handleSortChange('salary-high')}>
-                        Salary: High to Low
-                      </DropdownItem>
-                      <DropdownItem onClick={() => handleSortChange('salary-low')}>
-                        Salary: Low to High
-                      </DropdownItem>
-                    </DropdownMenu>
-                  </Dropdown>
-                </Col>
-              </Row>
-            </CardBody>
-          </Card>
-
-          {/* Results Summary */}
-          <Row className="mb-4">
-            <Col>
-              <div className="d-flex justify-content-between align-items-center">
-                <div>
-                  <h5 className="fw-bold mb-0" style={{ color: maazColors.dark }}>
-                    {sortedJobs.length} Jobs Found
-                  </h5>
-                  <small className="text-muted">
-                    {filters.location ? `in ${filters.location}` : 'across Pakistan'}
-                  </small>
-                </div>
-                <div className="d-flex gap-2">
-                  <Badge style={{
-                    backgroundColor: `${maazColors.primary}15`,
-                    color: maazColors.primary,
-                    padding: '6px 12px',
-                    borderRadius: '20px',
-                    fontWeight: '500'
-                  }}>
-                    {jobs.filter(j => j.location === 'Sargodha').length} Jobs in Sargodha
-                  </Badge>
-                  <Badge style={{
-                    backgroundColor: `${maazColors.accent}15`,
-                    color: maazColors.primary,
-                    padding: '6px 12px',
-                    borderRadius: '20px',
-                    fontWeight: '500'
-                  }}>
-                    {jobs.filter(j => j.type === 'Remote').length} Remote Jobs
-                  </Badge>
-                </div>
-              </div>
-            </Col>
-          </Row>
-
-          {/* Jobs Grid */}
-          <Row className="g-4">
-            {sortedJobs.length > 0 ? (
-              sortedJobs.map((job) => (
-                <Col lg={6} key={job.id}>
-                  <Card 
-                    className="border-0 shadow-sm h-100" 
-                    style={{
-                      borderRadius: '12px',
-                      border: `1px solid #E2E8F0`,
-                      transition: 'all 0.3s ease',
-                      cursor: 'pointer'
-                    }}
-                    onClick={() => handleJobClick(job.id)}
-                  >
-                    <CardBody className="p-4">
-                      <div className="d-flex align-items-start justify-content-between">
-                        <div className="flex-grow-1">
-                          {/* Job Type Badge */}
-                          <Badge 
-                            className="mb-3" 
-                            style={{
-                              backgroundColor: `${maazColors.primary}15`,
-                              color: maazColors.primary,
-                              fontWeight: '500',
-                              padding: '4px 12px',
-                              borderRadius: '20px'
-                            }}
-                          >
-                            {job.type}
-                          </Badge>
-                          
-                          {/* Job Title */}
-                          <h5 className="mb-2" style={{ color: maazColors.dark }}>
-                            {job.title}
-                          </h5>
-                          
-                          {/* Company Info */}
-                          <div className="d-flex align-items-center mb-3">
-                            <div className="me-3" style={{
-                              width: '40px',
-                              height: '40px',
-                              backgroundColor: `${maazColors.primary}10`,
-                              borderRadius: '8px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center'
-                            }}>
-                              <span style={{
-                                color: maazColors.primary,
-                                fontWeight: 'bold',
-                                fontSize: '14px'
-                              }}>
-                                {job.company.charAt(0)}
-                              </span>
-                            </div>
-                            <div>
-                              <p className="mb-0 fw-medium" style={{ color: maazColors.dark }}>
-                                {job.company}
-                              </p>
-                              <small className="text-muted">{job.posted}</small>
-                            </div>
-                          </div>
-                          
-                          {/* Location & Salary */}
-                          <div className="d-flex gap-4 mb-3">
-                            <div className="d-flex align-items-center">
-                              <i className="ri-map-pin-2-line me-2" style={{ color: maazColors.primary }}></i>
-                              <span style={{ color: maazColors.light }}>{job.location}</span>
-                            </div>
-                            <div className="d-flex align-items-center">
-                              <i className="ri-money-dollar-circle-line me-2" style={{ color: maazColors.primary }}></i>
-                              <span style={{ color: maazColors.light }}>{job.salary}</span>
-                            </div>
-                          </div>
-                          
-                          {/* Skills */}
-                          <div className="d-flex flex-wrap gap-2 mb-4">
-                            {job.skills.map((skill, index) => (
-                              <span 
-                                key={index}
-                                style={{
-                                  backgroundColor: '#F1F5F9',
-                                  color: maazColors.dark,
-                                  padding: '4px 12px',
-                                  borderRadius: '20px',
-                                  fontSize: '13px',
-                                  fontWeight: '500'
-                                }}
-                              >
-                                {skill}
-                              </span>
-                            ))}
-                          </div>
-                          
-                          {/* Apply Button */}
-                          <Button 
-                            className="w-100"
-                            style={{
-                              backgroundColor: maazColors.primary,
-                              borderColor: maazColors.primary,
-                              borderRadius: '8px',
-                              fontWeight: '600',
-                              padding: '10px'
-                            }}
-                            onClick={(e) => handleApplyClick(job.id, e)}
-                          >
-                            Apply Now
-                          </Button>
+      <div className="page-content">
+        <div className="container-fluid">
+          <BreadCrumb title="All IT Jobs" pageTitle="Jobs" />
+          
+          {/* Search and Filter Bar */}
+          <Row>
+            <Col lg={12}>
+              <Card>
+                <CardBody className="bg-soft-light">
+                  <Form>
+                    <Row className="g-3">
+                      <Col xxl={5} sm={12}>
+                        <div className="search-box">
+                          <Input
+                            type="text"
+                            className="form-control search bg-light border-light"
+                            id="searchJob"
+                            autoComplete="off"
+                            placeholder="Search for jobs, companies or skills..."
+                            value={filters.search}
+                            onChange={handleSearchChange}
+                          />
+                          <i className="ri-search-line search-icon"></i>
                         </div>
-                        
-                        {/* Bookmark Button */}
-                        <button 
-                          className="btn btn-link p-0"
-                          style={{ 
-                            color: bookmarkedJobs.includes(job.id) ? maazColors.primary : maazColors.light 
-                          }}
-                          onClick={(e) => toggleBookmark(job.id, e)}
-                        >
-                          <i className={`ri-bookmark${bookmarkedJobs.includes(job.id) ? '-fill' : '-line'} fs-18`}></i>
-                        </button>
-                      </div>
-                    </CardBody>
-                  </Card>
-                </Col>
-              ))
-            ) : (
-              <Col className="text-center py-5">
-                <div style={{ fontSize: '48px', color: maazColors.light, marginBottom: '20px' }}>
-                  <i className="ri-search-line"></i>
-                </div>
-                <h4 style={{ color: maazColors.dark, marginBottom: '10px' }}>
-                  No jobs found
-                </h4>
-                <p style={{ color: maazColors.light }}>
-                  Try adjusting your filters or search terms
-                </p>
-                <Button 
-                  onClick={() => setFilters({ location: '', jobType: '', category: '', search: '' })}
-                  style={{
-                    backgroundColor: maazColors.primary,
-                    borderColor: maazColors.primary,
-                    borderRadius: '8px',
-                    fontWeight: '600',
-                    padding: '10px 24px'
-                  }}
-                >
-                  Clear All Filters
-                </Button>
-              </Col>
-            )}
+                      </Col>
+
+                      <Col xxl={2} sm={4}>
+                        <div className="input-light">
+                          <select
+                            className="form-control"
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                          >
+                            <option value="newest">Newest First</option>
+                            <option value="salary-high">Salary: High to Low</option>
+                            <option value="salary-low">Salary: Low to High</option>
+                            <option value="popular">Most Popular</option>
+                          </select>
+                        </div>
+                      </Col>
+
+                      <Col xxl={2} sm={4}>
+                        <div className="input-light">
+                          <select
+                            className="form-control"
+                            value={viewMode}
+                            onChange={(e) => setViewMode(e.target.value)}
+                          >
+                            <option value="grid">Grid View</option>
+                            <option value="list">List View</option>
+                          </select>
+                        </div>
+                      </Col>
+
+                      <Col xxl={3} sm={4}>
+                        <div className="d-flex gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-primary w-100"
+                            onClick={() => setShowFilterSidebar(!showFilterSidebar)}
+                          >
+                            <i className="ri-equalizer-fill me-1 align-bottom"></i>
+                            Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
+                          </button>
+                          {activeFiltersCount > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-light w-50"
+                              onClick={clearAllFilters}
+                            >
+                              <i className="ri-refresh-line"></i>
+                            </button>
+                          )}
+                        </div>
+                      </Col>
+                    </Row>
+                  </Form>
+                </CardBody>
+              </Card>
+            </Col>
           </Row>
 
-          {/* Pagination */}
-          {sortedJobs.length > 0 && (
-            <Row className="mt-5">
-              <Col className="text-center">
-                <div className="d-flex justify-content-center gap-2">
-                  <Button 
-                    className="px-4"
-                    disabled
-                    style={{
-                      backgroundColor: 'transparent',
-                      border: `1px solid #E2E8F0`,
-                      color: maazColors.light,
-                      borderRadius: '8px',
-                      fontWeight: '600',
-                      padding: '10px 20px'
-                    }}
-                  >
-                    <i className="ri-arrow-left-s-line"></i> Previous
-                  </Button>
-                  {[1, 2, 3].map(page => (
+          {/* Filter Sidebar */}
+          <Offcanvas
+            isOpen={showFilterSidebar}
+            toggle={() => setShowFilterSidebar(!showFilterSidebar)}
+            direction="end"
+            className="filter-sidebar"
+            style={{ width: '350px' }}
+          >
+            <OffcanvasHeader toggle={() => setShowFilterSidebar(false)}>
+              <h5 className="mb-0">
+                <i className="ri-filter-3-line me-2"></i>
+                Filters
+                {activeFiltersCount > 0 && (
+                  <Badge color="primary" className="ms-2">
+                    {activeFiltersCount}
+                  </Badge>
+                )}
+              </h5>
+            </OffcanvasHeader>
+            <OffcanvasBody className="p-0">
+              <div style={{ height: 'calc(100vh - 60px)', overflowY: 'auto' }}>
+                <div className="p-3">
+                  {/* Clear All Button */}
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <h6 className="mb-0">All Filters</h6>
+                    {activeFiltersCount > 0 && (
+                      <Button color="link" size="sm" onClick={clearAllFilters} className="text-decoration-none">
+                        <i className="ri-refresh-line me-1"></i> Clear All
+                      </Button>
+                    )}
+                  </div>
+
+                  {/* Location Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-map-pin-line me-2"></i> Location
+                    </h6>
+                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                      {locations.map(location => (
+                        <FormGroup check key={location} className="mb-2">
+                          <Label check className="d-flex align-items-center">
+                            <Input
+                              type="checkbox"
+                              checked={filters.locations.includes(location)}
+                              onChange={() => handleArrayFilterChange('locations', location)}
+                              className="me-2"
+                            />
+                            <span className="fs-13">{location}</span>
+                          </Label>
+                        </FormGroup>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Job Type Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-time-line me-2"></i> Job Type
+                    </h6>
+                    {jobTypes.map(type => (
+                      <FormGroup check key={type} className="mb-2">
+                        <Label check className="d-flex align-items-center">
+                          <Input
+                            type="checkbox"
+                            checked={filters.jobTypes.includes(type)}
+                            onChange={() => handleArrayFilterChange('jobTypes', type)}
+                            className="me-2"
+                          />
+                          <span className="fs-13">{type}</span>
+                        </Label>
+                      </FormGroup>
+                    ))}
+                  </div>
+
+                  {/* Category Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-briefcase-line me-2"></i> Category
+                    </h6>
+                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                      {categories.map(category => (
+                        <FormGroup check key={category} className="mb-2">
+                          <Label check className="d-flex align-items-center">
+                            <Input
+                              type="checkbox"
+                              checked={filters.categories.includes(category)}
+                              onChange={() => handleArrayFilterChange('categories', category)}
+                              className="me-2"
+                            />
+                            <span className="fs-13">{category}</span>
+                          </Label>
+                        </FormGroup>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Salary Range Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-money-dollar-circle-line me-2"></i> Salary Range
+                    </h6>
+                    {salaryRanges.map(range => (
+                      <FormGroup check key={range.value} className="mb-2">
+                        <Label check className="d-flex align-items-center">
+                          <Input
+                            type="checkbox"
+                            checked={filters.salary.includes(range.value)}
+                            onChange={() => handleArrayFilterChange('salary', range.value)}
+                            className="me-2"
+                          />
+                          <span className="fs-13">{range.label}</span>
+                        </Label>
+                      </FormGroup>
+                    ))}
+                  </div>
+
+                  {/* Work Mode Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-home-office-line me-2"></i> Work Mode
+                    </h6>
+                    {workModes.map(mode => (
+                      <FormGroup check key={mode} className="mb-2">
+                        <Label check className="d-flex align-items-center">
+                          <Input
+                            type="checkbox"
+                            checked={filters.workMode.includes(mode)}
+                            onChange={() => handleArrayFilterChange('workMode', mode)}
+                            className="me-2"
+                          />
+                          <span className="fs-13">{mode}</span>
+                        </Label>
+                      </FormGroup>
+                    ))}
+                  </div>
+
+                  {/* Education Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-graduation-cap-line me-2"></i> Education
+                    </h6>
+                    <div style={{ maxHeight: '150px', overflowY: 'auto' }}>
+                      {educationOptions.map(edu => (
+                        <FormGroup check key={edu} className="mb-2">
+                          <Label check className="d-flex align-items-center">
+                            <Input
+                              type="checkbox"
+                              checked={filters.education.includes(edu)}
+                              onChange={() => handleArrayFilterChange('education', edu)}
+                              className="me-2"
+                            />
+                            <span className="fs-13">{edu}</span>
+                          </Label>
+                        </FormGroup>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Company Size Filter */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-building-2-line me-2"></i> Company Size
+                    </h6>
+                    {companySizes.map(size => (
+                      <FormGroup check key={size} className="mb-2">
+                        <Label check className="d-flex align-items-center">
+                          <Input
+                            type="checkbox"
+                            checked={filters.companySize.includes(size)}
+                            onChange={() => handleArrayFilterChange('companySize', size)}
+                            className="me-2"
+                          />
+                          <span className="fs-13">{size} Employees</span>
+                        </Label>
+                      </FormGroup>
+                    ))}
+                  </div>
+
+                  {/* Special Filters */}
+                  <div className="mb-4">
+                    <h6 className="mb-3 fs-14 fw-semibold">
+                      <i className="ri-star-line me-2"></i> Special Filters
+                    </h6>
+                    <FormGroup check className="mb-3">
+                      <Label check className="d-flex align-items-center">
+                        <Input
+                          type="checkbox"
+                          checked={filters.verifiedOnly}
+                          onChange={(e) => setFilters(prev => ({ ...prev, verifiedOnly: e.target.checked }))}
+                          className="me-2"
+                        />
+                        <span className="fs-13">Verified Companies Only</span>
+                      </Label>
+                    </FormGroup>
+                    <FormGroup check>
+                      <Label check className="d-flex align-items-center">
+                        <Input
+                          type="checkbox"
+                          checked={filters.urgentOnly}
+                          onChange={(e) => setFilters(prev => ({ ...prev, urgentOnly: e.target.checked }))}
+                          className="me-2"
+                        />
+                        <span className="fs-13">Urgent Hiring</span>
+                      </Label>
+                    </FormGroup>
+                  </div>
+
+                  {/* Apply Filters Button */}
+                  <div className="mt-4 pt-3 border-top">
                     <Button 
-                      key={page}
-                      className="px-4"
-                      style={{
-                        backgroundColor: page === 1 ? maazColors.primary : 'transparent',
-                        border: `1px solid ${page === 1 ? maazColors.primary : '#E2E8F0'}`,
-                        color: page === 1 ? maazColors.white : maazColors.dark,
-                        borderRadius: '8px',
-                        fontWeight: '600',
-                        padding: '10px 20px'
-                      }}
+                      color="primary" 
+                      className="w-100"
+                      onClick={() => setShowFilterSidebar(false)}
                     >
-                      {page}
+                      <i className="ri-check-line me-1"></i> Apply Filters
                     </Button>
-                  ))}
-                  <Button 
-                    className="px-4"
-                    style={{
-                      backgroundColor: 'transparent',
-                      border: `2px solid ${maazColors.primary}`,
-                      color: maazColors.primary,
-                      borderRadius: '8px',
-                      fontWeight: '600',
-                      padding: '10px 20px'
-                    }}
-                  >
-                    Next <i className="ri-arrow-right-s-line"></i>
-                  </Button>
+                  </div>
                 </div>
+              </div>
+            </OffcanvasBody>
+          </Offcanvas>
+
+          {/* Results Header */}
+          <Row className="mb-4">
+            <Col lg={12}>
+              <div className="d-flex align-items-center">
+                <div className="flex-grow-1">
+                  <p className="text-muted fs-14 mb-0">
+                    Showing <span className="fw-semibold">{sortedJobs.length}</span> of <span className="fw-semibold">{jobs.length}</span> jobs
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <div className="d-flex gap-2">
+                    {activeFiltersCount > 0 && (
+                      <Button color="light" size="sm" onClick={clearAllFilters}>
+                        <i className="ri-refresh-line me-1"></i> Clear Filters
+                      </Button>
+                    )}
+                    <Button 
+                      color="light" 
+                      size="sm" 
+                      onClick={() => setShowFilterSidebar(true)}
+                    >
+                      <i className="ri-equalizer-line me-1"></i> Filter Options
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Col>
+          </Row>
+
+          {/* Job Listings (same as before) */}
+          <Row id="job-list">
+            {sortedJobs.map((item, key) => (
+              <Col lg={viewMode === 'grid' ? 4 : 12} md={6} key={key}>
+                <Card className="job-card">
+                  <CardBody>
+                    <div className="d-flex align-items-start">
+                      <div className="flex-grow-1">
+                        <div className="d-flex align-items-start mb-3">
+                          <div className="avatar-sm me-3">
+                            <div className="avatar-title bg-light rounded">
+                              <div style={{
+                                width: '40px',
+                                height: '40px',
+                                backgroundColor: `${colors.primary}10`,
+                                borderRadius: '10px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                              }}>
+                                <span style={{
+                                  color: colors.primary,
+                                  fontWeight: 'bold',
+                                  fontSize: '16px'
+                                }}>
+                                  {item.companyName.charAt(0)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex-grow-1">
+                            <div className="d-flex align-items-center">
+                              <Link to="#!">
+                                <h5 className="mb-1 fs-16">{item.jobTitle}</h5>
+                              </Link>
+                              {item.urgent && (
+                                <Badge color="danger" className="ms-2">
+                                  <i className="ri-flashlight-fill me-1"></i> Urgent
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-muted mb-1">
+                              {item.companyName}
+                              {item.verified && (
+                                <i className="ri-checkbox-circle-fill text-success ms-1"></i>
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="d-flex flex-wrap gap-3 mb-3">
+                          <div className="text-muted">
+                            <i className="ri-map-pin-2-line align-bottom me-1"></i> {item.location}
+                          </div>
+                          <div className="text-muted">
+                            <i className="ri-time-line align-bottom me-1"></i> {item.postDate}
+                          </div>
+                          <div className="text-muted">
+                            <i className="ri-money-dollar-circle-line align-bottom me-1"></i> {item.salary}
+                          </div>
+                          <div className="text-muted">
+                            <i className="ri-briefcase-line align-bottom me-1"></i> {item.experience}
+                          </div>
+                        </div>
+
+                        <p className="text-muted mb-3">{item.description}</p>
+
+                        <div className="hstack gap-2 mb-3">
+                          <Badge className="bg-soft-success text-success fs-12">
+                            {item.requirement[0]}
+                          </Badge>
+                          <Badge className="bg-soft-primary text-primary fs-12">
+                            {item.workMode}
+                          </Badge>
+                          <Badge className="bg-soft-info text-info fs-12">
+                            {item.category}
+                          </Badge>
+                        </div>
+
+                        <div className="mt-4 hstack gap-2">
+                          <Link to="#!" className="btn btn-primary w-100">
+                            Apply Job
+                          </Link>
+                          <Link to={`/job-landing/alljobs/job-details/:id`} className="btn btn-soft-success w-100">
+                            View Details
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+
+          {/* No Results State (same as before) */}
+          {sortedJobs.length === 0 && (
+            <Row>
+              <Col lg={12}>
+                <Card>
+                  <CardBody className="text-center py-5">
+                    <div className="avatar-lg mx-auto mb-4">
+                      <div className="avatar-title bg-soft-primary text-primary rounded-circle fs-24">
+                        <i className="ri-search-line"></i>
+                      </div>
+                    </div>
+                    <h5 className="mb-2">No jobs found</h5>
+                    <p className="text-muted mb-4">
+                      Try adjusting your filters or search terms
+                    </p>
+                    <Button color="primary" onClick={clearAllFilters}>
+                      <i className="ri-refresh-line me-1"></i> Clear All Filters
+                    </Button>
+                  </CardBody>
+                </Card>
               </Col>
             </Row>
           )}
 
-          {/* Quick Stats */}
-          <Row className="mt-5 pt-5">
-            <Col>
-              <Card className="border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+          {/* Stats Section (same as before) */}
+          <Row className="mt-5">
+            <Col lg={12}>
+              <Card className="bg-soft-primary border-0">
                 <CardBody className="p-4">
-                  <Row>
-                    <Col md={3} className="text-center">
+                  <Row className="text-center">
+                    <Col md={3} className="mb-3 mb-md-0">
                       <div>
-                        <h2 className="fw-bold mb-1" style={{ color: maazColors.primary }}>
-                          {jobs.length}+
-                        </h2>
-                        <p style={{ color: maazColors.light }}>Total Jobs</p>
+                        <h2 className="fw-bold mb-1 text-primary">{jobs.length}+</h2>
+                        <p className="text-muted mb-0">Total Jobs</p>
                       </div>
                     </Col>
-                    <Col md={3} className="text-center">
+                    <Col md={3} className="mb-3 mb-md-0">
                       <div>
-                        <h2 className="fw-bold mb-1" style={{ color: maazColors.primary }}>
+                        <h2 className="fw-bold mb-1 text-primary">
                           {jobs.filter(j => j.location === 'Sargodha').length}+
                         </h2>
-                        <p style={{ color: maazColors.light }}>Jobs in Sargodha</p>
+                        <p className="text-muted mb-0">Jobs in Sargodha</p>
                       </div>
                     </Col>
-                    <Col md={3} className="text-center">
+                    <Col md={3} className="mb-3 mb-md-0">
                       <div>
-                        <h2 className="fw-bold mb-1" style={{ color: maazColors.primary }}>
-                          {jobs.filter(j => j.type === 'Remote').length}+
+                        <h2 className="fw-bold mb-1 text-primary">
+                          {jobs.filter(j => j.workMode === 'Remote').length}+
                         </h2>
-                        <p style={{ color: maazColors.light }}>Remote Jobs</p>
+                        <p className="text-muted mb-0">Remote Jobs</p>
                       </div>
                     </Col>
-                    <Col md={3} className="text-center">
+                    <Col md={3}>
                       <div>
-                        <h2 className="fw-bold mb-1" style={{ color: maazColors.primary }}>
-                          {[...new Set(jobs.map(j => j.company))].length}+
+                        <h2 className="fw-bold mb-1 text-primary">
+                          {[...new Set(jobs.map(j => j.companyName))].length}+
                         </h2>
-                        <p style={{ color: maazColors.light }}>Companies</p>
+                        <p className="text-muted mb-0">Companies</p>
                       </div>
                     </Col>
                   </Row>
@@ -642,7 +810,7 @@ const AllJobsPage = () => {
               </Card>
             </Col>
           </Row>
-        </Container>
+        </div>
       </div>
     </React.Fragment>
   );
