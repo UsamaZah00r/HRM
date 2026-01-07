@@ -510,7 +510,10 @@ export const mockData = {
     total_applications: 2,
     jobs_posted_this_month: 3,
     new_candidates_this_month: 2
-  }
+  },
+
+  // Audit logs
+  audit_logs: []
 };
 
 // Helper functions to simulate database queries
@@ -627,4 +630,59 @@ export const getCandidateSkills = (candidateId) => {
 
 export const getCandidateApplicationStatus = (candidateId) => {
   return mockData.candidate_application_status.find(status => status.candidate_id === candidateId);
+};
+
+// Audit logging functions
+export const createAuditLog = (entityType, entityId, action, userId, userRole, changes, metadata = {}) => {
+  const auditLog = {
+    id: Date.now() + Math.random(),
+    entityType,
+    entityId: entityId.toString(),
+    action,
+    userId: userId.toString(),
+    userRole,
+    timestamp: new Date().toISOString(),
+    changes: changes || [],
+    metadata
+  };
+  
+  mockData.audit_logs.push(auditLog);
+  return auditLog;
+};
+
+export const getAuditLogs = (filters = {}) => {
+  let logs = [...mockData.audit_logs];
+  
+  // Filter by entity type
+  if (filters.entityType) {
+    logs = logs.filter(log => log.entityType === filters.entityType);
+  }
+  
+  // Filter by action
+  if (filters.action) {
+    logs = logs.filter(log => log.action === filters.action);
+  }
+  
+  // Filter by user
+  if (filters.userId) {
+    logs = logs.filter(log => log.userId === filters.userId.toString());
+  }
+  
+  // Filter by date range
+  if (filters.startDate) {
+    logs = logs.filter(log => new Date(log.timestamp) >= new Date(filters.startDate));
+  }
+  
+  if (filters.endDate) {
+    logs = logs.filter(log => new Date(log.timestamp) <= new Date(filters.endDate));
+  }
+  
+  // Sort by timestamp (newest first)
+  logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  
+  return logs;
+};
+
+export const getAuditLogById = (id) => {
+  return mockData.audit_logs.find(log => log.id === id);
 };

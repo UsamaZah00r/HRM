@@ -1,9 +1,18 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { NotificationProvider } from './context/NotificationContext'
+import NotificationContainer from './components/notifications/NotificationContainer'
 import ProtectedRoute from './components/ProtectedRoute'
 import HomePage from './pages/HomePage'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminClientRequests from './pages/AdminClientRequests'
+import AdminClients from './pages/AdminClients'
+import AdminAnalytics from './pages/AdminAnalytics'
+import AdminAuditLogs from './pages/AdminAuditLogs'
 import ClientDashboard from './pages/ClientDashboard'
+import ClientJobs from './pages/ClientJobs'
+import ClientApplications from './pages/ClientApplications'
+import ClientTeam from './pages/ClientTeam'
 import CandidateDashboard from './pages/CandidateDashboard'
 import CandidateProfile from './pages/CandidateProfile'
 import CandidateJobs from './pages/CandidateJobs'
@@ -13,8 +22,9 @@ import JobDetail from './pages/JobDetail'
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Routes>
+      <NotificationProvider>
+        <Router>
+          <Routes>
           <Route path="/" element={<HomePage />} />
           
           {/* Admin Routes */}
@@ -26,6 +36,38 @@ function App() {
               </ProtectedRoute>
             } 
           />
+          <Route 
+            path="/admin/requests" 
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminClientRequests />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/clients" 
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminClients />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/analytics" 
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminAnalytics />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/admin/audit-logs" 
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminAuditLogs />
+              </ProtectedRoute>
+            } 
+          />
           
           {/* Client Routes */}
           <Route 
@@ -33,6 +75,30 @@ function App() {
             element={
               <ProtectedRoute requiredRole="CLIENT">
                 <ClientDashboard />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/client/jobs" 
+            element={
+              <ProtectedRoute requiredRole="CLIENT">
+                <ClientJobs />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/client/applications" 
+            element={
+              <ProtectedRoute requiredRole="CLIENT">
+                <ClientApplications />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/client/team" 
+            element={
+              <ProtectedRoute requiredRole="CLIENT">
+                <ClientTeam />
               </ProtectedRoute>
             } 
           />
@@ -82,8 +148,10 @@ function App() {
           {/* Catch all route */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        <NotificationContainer />
       </Router>
-    </AuthProvider>
+    </NotificationProvider>
+  </AuthProvider>
   )
 }
 
