@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import {
   FaBriefcase, FaArrowRight, FaPlayCircle, FaUserTie, FaBuilding, FaChartLine,
   FaUserCircle, FaCheck, FaBolt, FaMobileAlt, FaUsers,
@@ -7,6 +9,8 @@ import {
 } from 'react-icons/fa'
 
 function HomePage() {
+  const navigate = useNavigate()
+  const { login, register, isAuthenticated, user } = useAuth()
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [showRegisterModal, setShowRegisterModal] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -14,6 +18,8 @@ function HomePage() {
   const [activeTab, setActiveTab] = useState('candidate')
   const [loginActiveTab, setLoginActiveTab] = useState('candidate')
   const [registerActiveTab, setRegisterActiveTab] = useState('candidate')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const heroRef = useRef(null)
 
   const [loginFormData, setLoginFormData] = useState({
@@ -26,6 +32,25 @@ function HomePage() {
     email: '',
     password: ''
   })
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated() && user) {
+      switch (user.role) {
+        case 'ADMIN':
+          navigate('/admin/dashboard')
+          break
+        case 'CLIENT':
+          navigate('/client/dashboard')
+          break
+        case 'CANDIDATE':
+          navigate('/candidate/dashboard')
+          break
+        default:
+          break
+      }
+    }
+  }, [isAuthenticated, user, navigate])
 
   useEffect(() => {
     const handleEscape = (e) => {
@@ -63,16 +88,51 @@ function HomePage() {
     setMobileMenuOpen(false)
   }
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault()
-    console.log('Login:', { ...loginFormData, type: loginActiveTab })
-    alert(`Login form submitted for ${loginActiveTab}. This is a demo.`)
+    setLoading(true)
+    setError('')
+    
+    try {
+      const result = await login(loginFormData.email, loginFormData.password, loginActiveTab)
+      
+      if (result.success) {
+        setShowLoginModal(false)
+        // Navigation will be handled by useEffect
+      } else {
+        setError(result.error || 'Login failed')
+      }
+    } catch (err) {
+      setError('An error occurred during login')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault()
-    console.log('Register:', { ...registerFormData, type: registerActiveTab })
-    alert(`Registration form submitted for ${registerActiveTab}. This is a demo.`)
+    setLoading(true)
+    setError('')
+    
+    try {
+      const result = await register(registerFormData, registerActiveTab)
+      
+      if (result.success) {
+        setShowRegisterModal(false)
+        // Navigation will be handled by useEffect
+      } else {
+        if (result.requiresApproval) {
+          alert('Company registration submitted! Admin approval is required. You will be contacted once approved.')
+          setShowRegisterModal(false)
+        } else {
+          setError(result.error || 'Registration failed')
+        }
+      }
+    } catch (err) {
+      setError('An error occurred during registration')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const features = [
@@ -381,21 +441,39 @@ function HomePage() {
       {/* Login Modal */}
       {showLoginModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}>
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease]" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease] relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setShowLoginModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
               <FaTimes className="text-2xl" />
             </button>
             <h2 className="text-3xl font-bold mb-6 text-slate-900">Login to Your Account</h2>
-            <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg">
-              <button onClick={() => setLoginActiveTab('candidate')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${loginActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
-              <button onClick={() => setLoginActiveTab('company')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${loginActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
+            <div className="flex gap-1 mb-6 bg-slate-100 p-1 rounded-lg">
+              <button onClick={() => setLoginActiveTab('candidate')} className={`flex-1 py-2 px-3 rounded-md font-semibold transition-all text-sm ${loginActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
+              <button onClick={() => setLoginActiveTab('client')} className={`flex-1 py-2 px-3 rounded-md font-semibold transition-all text-sm ${loginActiveTab === 'client' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
+              <button onClick={() => setLoginActiveTab('admin')} className={`flex-1 py-2 px-3 rounded-md font-semibold transition-all text-sm ${loginActiveTab === 'admin' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Admin</button>
             </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <input type="email" name="email" placeholder="Email Address" value={loginFormData.email} onChange={(e) => setLoginFormData({...loginFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
               <input type="password" name="password" placeholder="Password" value={loginFormData.password} onChange={(e) => setLoginFormData({...loginFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <button type="submit" className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all">Login</button>
+              <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50">
+                {loading ? 'Logging in...' : 'Login'}
+              </button>
             </form>
-            <p className="text-center mt-6 text-slate-600">Don't have an account? <button onClick={() => { setShowLoginModal(false); setShowRegisterModal(true) }} className="text-indigo-600 font-semibold hover:underline">Register here</button></p>
+            <p className="text-center mt-6 text-slate-600">Don't have an account? <button onClick={() => { setShowLoginModal(false); setShowRegisterModal(true); setError('') }} className="text-indigo-600 font-semibold hover:underline">Register here</button></p>
+            
+            {/* Demo Credentials */}
+            <div className="mt-6 p-4 bg-slate-50 rounded-lg">
+              <h4 className="font-semibold text-slate-900 mb-2">Demo Credentials:</h4>
+              <div className="text-sm text-slate-600 space-y-1">
+                <div><strong>Admin:</strong> admin@maazinformatics.com / admin123</div>
+                <div><strong>Client:</strong> admin@globalmarketing.com / client123</div>
+                <div><strong>Candidate:</strong> john.doe@email.com / candidate123</div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -403,7 +481,7 @@ function HomePage() {
       {/* Register Modal */}
       {showRegisterModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowRegisterModal(false)}>
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease]" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease] relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setShowRegisterModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
               <FaTimes className="text-2xl" />
             </button>
@@ -412,13 +490,28 @@ function HomePage() {
               <button onClick={() => setRegisterActiveTab('candidate')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
               <button onClick={() => setRegisterActiveTab('company')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
             </div>
+            {error && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
+                {error}
+              </div>
+            )}
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
               <input type="text" name="name" placeholder={registerActiveTab === 'candidate' ? 'Full Name' : 'Company Name'} value={registerFormData.name} onChange={(e) => setRegisterFormData({...registerFormData, name: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
               <input type="email" name="email" placeholder="Email Address" value={registerFormData.email} onChange={(e) => setRegisterFormData({...registerFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
               <input type="password" name="password" placeholder="Password" value={registerFormData.password} onChange={(e) => setRegisterFormData({...registerFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <button type="submit" className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all">Register</button>
+              <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50">
+                {loading ? 'Creating Account...' : 'Register'}
+              </button>
             </form>
-            <p className="text-center mt-6 text-slate-600">Already have an account? <button onClick={() => { setShowRegisterModal(false); setShowLoginModal(true) }} className="text-indigo-600 font-semibold hover:underline">Login here</button></p>
+            <p className="text-center mt-6 text-slate-600">Already have an account? <button onClick={() => { setShowRegisterModal(false); setShowLoginModal(true); setError('') }} className="text-indigo-600 font-semibold hover:underline">Login here</button></p>
+            
+            {registerActiveTab === 'company' && (
+              <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-sm text-yellow-800">
+                  <strong>Note:</strong> Company registrations require admin approval. You'll be contacted once your request is reviewed.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}
