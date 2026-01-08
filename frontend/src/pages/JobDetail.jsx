@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
   FaArrowLeft, FaMapMarkerAlt, FaClock, FaDollarSign, FaBuilding,
   FaUsers, FaCalendarAlt, FaHeart, FaRegHeart, FaShare, FaFlag,
@@ -13,10 +14,13 @@ const JobDetail = () => {
   const { jobId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const [job, setJob] = useState(null);
   const [company, setCompany] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
   const [showApplicationModal, setShowApplicationModal] = useState(false);
+  const [hasApplied, setHasApplied] = useState(false);
+  const [applicationStatus, setApplicationStatus] = useState(null);
   const [applicationData, setApplicationData] = useState({
     coverLetter: '',
     resume: null
@@ -40,23 +44,84 @@ const JobDetail = () => {
       
       setJob(enhancedJob);
       setCompany(client);
+
+      // Check if user has already applied
+      if (user?.id) {
+        const existingApplication = mockData.job_applications.find(app => 
+          app.job_id === parseInt(jobId) && app.candidate_id === user.id
+        );
+        
+        if (existingApplication) {
+          setHasApplied(true);
+          setApplicationStatus(existingApplication.status);
+        }
+      }
     }
-  }, [jobId]);
+  }, [jobId, user]);
 
   const handleApply = () => {
+    if (hasApplied) {
+      // Navigate to applications page to view application
+      navigate('/candidate/applications');
+      return;
+    }
     setShowApplicationModal(true);
   };
 
-  const handleSubmitApplication = (e) => {
+  const handleSubmitApplication = async (e) => {
     e.preventDefault();
-    // In a real app, this would submit the application
-    alert('Application submitted successfully! This is a demo.');
-    setShowApplicationModal(false);
-    navigate('/candidate/applications');
+    
+    try {
+      // Check if already applied
+      const existingApplication = mockData.job_applications.find(app => 
+        app.job_id === parseInt(jobId) && app.candidate_id === user.id
+      );
+      
+      if (existingApplication) {
+        error('You have already applied to this job');
+        setShowApplicationModal(false);
+        return;
+      }
+
+      // Create new application
+      const newApplication = {
+        id: Date.now(),
+        job_id: parseInt(jobId),
+        candidate_id: user.id,
+        status: 'applied',
+        cover_letter: applicationData.coverLetter,
+        applied_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      // Add to mock data
+      mockData.job_applications.push(newApplication);
+      
+      // Update local state
+      setHasApplied(true);
+      setApplicationStatus('applied');
+      
+      success('Application submitted successfully!');
+      setShowApplicationModal(false);
+      navigate('/candidate/applications');
+    } catch (err) {
+      error('Failed to submit application. Please try again.');
+    }
   };
 
   const toggleSaveJob = () => {
     setIsSaved(!isSaved);
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'applied': return 'bg-blue-100 text-blue-800';
+      case 'shortlisted': return 'bg-purple-100 text-purple-800';
+      case 'interview': return 'bg-yellow-100 text-yellow-800';
+      case 'hired': return 'bg-green-100 text-green-800';
+      case 'rejected': return 'bg-red-100 text-red-800';
+      default: return 'bg-gray-100 text-gray-800';
+    }
   };
 
   const getJobTypeColor = (type) => {
@@ -158,12 +223,32 @@ const JobDetail = () => {
           </div>
 
           {/* Apply Button */}
-          <button
-            onClick={handleApply}
-            className="w-full sm:w-auto px-8 py-4 gradient-primary text-white rounded-lg hover:shadow-lg transition-all font-semibold text-lg"
-          >
-            Apply for this Job
-          </button>
+          {hasApplied ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium ${getStatusColor(applicationStatus)}`}>
+                  <FaCheckCircle />
+                  Application {applicationStatus?.charAt(0).toUpperCase() + applicationStatus?.slice(1)}
+                </span>
+                <button
+                  onClick={() => navigate('/candidate/applications')}
+                  className="px-6 py-2 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors font-medium"
+                >
+                  View Application
+                </button>
+              </div>
+              <p className="text-sm text-slate-600">
+                You have already applied to this position. Click "View Application" to see your application status.
+              </p>
+            </div>
+          ) : (
+            <button
+              onClick={handleApply}
+              className="w-full sm:w-auto px-8 py-4 gradient-primary text-white rounded-lg hover:shadow-lg transition-all font-semibold text-lg"
+            >
+              Apply for this Job
+            </button>
+          )}
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { 
   FaBuilding, FaUsers, FaClipboardList, FaChartLine, 
@@ -7,6 +8,7 @@ import {
 import { getPlatformStats, getClientRequests, getClients } from '../data/mockData';
 
 const AdminDashboard = () => {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({});
   const [recentRequests, setRecentRequests] = useState([]);
   const [recentClients, setRecentClients] = useState([]);
@@ -118,7 +120,10 @@ const AdminDashboard = () => {
                           <StatusIcon className="text-xs" />
                           {request.status}
                         </span>
-                        <button className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                        <button 
+                          onClick={() => navigate('/admin/requests')}
+                          className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                        >
                           Review
                         </button>
                       </div>
@@ -127,9 +132,12 @@ const AdminDashboard = () => {
                 })}
               </div>
               <div className="mt-4 pt-4 border-t border-slate-200">
-                <a href="/admin/requests" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                <button 
+                  onClick={() => navigate('/admin/requests')}
+                  className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                >
                   View all requests →
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -159,7 +167,10 @@ const AdminDashboard = () => {
                       }`}>
                         {client.is_active ? 'Active' : 'Inactive'}
                       </span>
-                      <button className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                      <button 
+                        onClick={() => navigate('/admin/clients')}
+                        className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                      >
                         Manage
                       </button>
                     </div>
@@ -167,9 +178,12 @@ const AdminDashboard = () => {
                 ))}
               </div>
               <div className="mt-4 pt-4 border-t border-slate-200">
-                <a href="/admin/clients" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                <button 
+                  onClick={() => navigate('/admin/clients')}
+                  className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                >
                   View all clients →
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -179,21 +193,30 @@ const AdminDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <h3 className="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/admin/requests')}
+              className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+            >
               <FaUsers className="text-indigo-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Review Requests</div>
                 <div className="text-sm text-slate-600">Approve or reject client requests</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/admin/clients')}
+              className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors"
+            >
               <FaBuilding className="text-green-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Manage Clients</div>
                 <div className="text-sm text-slate-600">View and manage active clients</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/admin/analytics')}
+              className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+            >
               <FaChartLine className="text-purple-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">View Analytics</div>

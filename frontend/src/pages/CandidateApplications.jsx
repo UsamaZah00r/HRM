@@ -1,17 +1,23 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
 import { 
   FaEye, FaDownload, FaClock, FaCheck, FaTimes, 
-  FaBuilding, FaMapMarkerAlt, FaDollarSign, FaCalendarAlt
+  FaBuilding, FaMapMarkerAlt, FaDollarSign, FaCalendarAlt, FaBriefcase, FaUsers
 } from 'react-icons/fa';
 import { getApplicationsByCandidate, mockData } from '../data/mockData';
 
 const CandidateApplications = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [filteredApplications, setFilteredApplications] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [showJobModal, setShowJobModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [applicationsPerPage] = useState(5);
 
   useEffect(() => {
     if (user?.id) {
@@ -50,7 +56,19 @@ const CandidateApplications = () => {
     } else {
       setFilteredApplications(applications.filter(app => app.status === statusFilter));
     }
+    setCurrentPage(1); // Reset to first page when filter changes
   }, [statusFilter, applications]);
+
+  // Pagination calculations
+  const indexOfLastApplication = currentPage * applicationsPerPage;
+  const indexOfFirstApplication = indexOfLastApplication - applicationsPerPage;
+  const currentApplications = filteredApplications.slice(indexOfFirstApplication, indexOfLastApplication);
+  const totalPages = Math.ceil(filteredApplications.length / applicationsPerPage);
+
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -91,6 +109,63 @@ const CandidateApplications = () => {
     interview: applications.filter(app => app.status === 'interview').length,
     hired: applications.filter(app => app.status === 'hired').length,
     rejected: applications.filter(app => app.status === 'rejected').length
+  };
+
+  const handleViewJob = (application) => {
+    // Find the full job details
+    const job = mockData.jobs.find(job => job.id === application.job_id);
+    const client = mockData.clients.find(client => client.id === job?.client_id);
+    const location = mockData.locations.find(loc => loc.id === job?.location_id);
+    const category = mockData.job_categories.find(cat => cat.id === job?.category_id);
+    
+    if (job) {
+      setSelectedJob({
+        ...job,
+        company_name: client?.company_name || 'Unknown Company',
+        company_email: client?.email || '',
+        company_phone: client?.phone || '',
+        location_name: location ? `${location.city}, ${location.state}` : 'Remote',
+        category_name: category?.name || 'General',
+        application_status: application.status,
+        applied_at: application.applied_at
+      });
+      setShowJobModal(true);
+    }
+  };
+
+  const handleDownloadApplication = (application) => {
+    // Create a simple text file with application details
+    const applicationText = `
+Application Details
+==================
+
+Job Title: ${application.job_title}
+Company: ${application.company_name}
+Applied Date: ${new Date(application.applied_at).toLocaleDateString()}
+Status: ${application.status}
+Location: ${application.location_name}
+Salary: $${application.salary_min?.toLocaleString()} - $${application.salary_max?.toLocaleString()}
+
+Job Description:
+${application.job_description}
+
+Application ID: ${application.id}
+    `.trim();
+
+    // Create and download the file
+    const blob = new Blob([applicationText], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `application-${application.job_title.replace(/\s+/g, '-').toLowerCase()}-${application.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleNavigateToJob = (jobId) => {
+    navigate(`/candidate/jobs/${jobId}`);
   };
 
   return (
@@ -159,7 +234,7 @@ const CandidateApplications = () => {
 
         {/* Applications List */}
         <div className="space-y-4">
-          {filteredApplications.length > 0 ? filteredApplications.map((application) => {
+          {currentApplications.length > 0 ? currentApplications.map((application) => {
             const StatusIcon = getStatusIcon(application.status);
             
             return (
@@ -214,11 +289,24 @@ const CandidateApplications = () => {
                           )}
                         </div>
                         <div className="flex items-center gap-3">
-                          <button className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors">
+                          <button 
+                            onClick={() => handleViewJob(application)}
+                            className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors"
+                          >
                             <FaEye />
                             View Job
                           </button>
-                          <button className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors">
+                          <button 
+                            onClick={() => handleNavigateToJob(application.job_id)}
+                            className="flex items-center gap-2 px-4 py-2 text-indigo-600 hover:text-indigo-800 border border-indigo-200 rounded-lg transition-colors"
+                          >
+                            <FaBriefcase />
+                            Go to Job Page
+                          </button>
+                          <button 
+                            onClick={() => handleDownloadApplication(application)}
+                            className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors"
+                          >
                             <FaDownload />
                             Download Application
                           </button>
@@ -290,15 +378,190 @@ const CandidateApplications = () => {
         </div>
 
         {/* Pagination */}
-        {filteredApplications.length > 0 && (
+        {filteredApplications.length > 0 && totalPages > 1 && (
           <div className="flex items-center justify-center gap-2">
-            <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+            <button 
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Previous
             </button>
-            <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg">1</button>
-            <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+            
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNumber => (
+              <button 
+                key={pageNumber}
+                onClick={() => handlePageChange(pageNumber)}
+                className={`px-4 py-2 rounded-lg transition-colors ${
+                  currentPage === pageNumber 
+                    ? 'bg-indigo-600 text-white' 
+                    : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {pageNumber}
+              </button>
+            ))}
+            
+            <button 
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Next
             </button>
+          </div>
+        )}
+
+        {/* Job Details Modal */}
+        {showJobModal && selectedJob && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+            <div className="bg-white rounded-2xl p-8 max-w-4xl w-full mx-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-slate-900">Job Details</h2>
+                <button
+                  onClick={() => setShowJobModal(false)}
+                  className="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  <FaTimes />
+                </button>
+              </div>
+              
+              <div className="space-y-6">
+                {/* Job Header */}
+                <div className="flex items-start gap-4">
+                  <div className="w-16 h-16 gradient-primary rounded-lg flex items-center justify-center text-white font-bold text-xl flex-shrink-0">
+                    {selectedJob.company_name[0]}
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-2xl font-bold text-slate-900 mb-2">{selectedJob.title}</h3>
+                    <div className="flex items-center gap-4 text-slate-600 mb-3">
+                      <div className="flex items-center gap-1">
+                        <FaBuilding />
+                        <span>{selectedJob.company_name}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <FaMapMarkerAlt />
+                        <span>{selectedJob.location_name}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <FaDollarSign />
+                        <span>${selectedJob.salary_min?.toLocaleString()} - ${selectedJob.salary_max?.toLocaleString()}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getJobTypeColor(selectedJob.job_type)}`}>
+                        {selectedJob.job_type?.replace('-', ' ').toUpperCase()}
+                      </span>
+                      <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
+                        {selectedJob.category_name}
+                      </span>
+                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedJob.application_status)}`}>
+                        Application: {selectedJob.application_status?.charAt(0).toUpperCase() + selectedJob.application_status?.slice(1)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Job Description */}
+                <div>
+                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Job Description</h4>
+                  <p className="text-slate-700 leading-relaxed">{selectedJob.description}</p>
+                </div>
+
+                {/* Requirements */}
+                <div>
+                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Requirements</h4>
+                  <p className="text-slate-700 leading-relaxed">{selectedJob.requirements}</p>
+                </div>
+
+                {/* Company Information */}
+                <div>
+                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Company Information</h4>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Company Name</label>
+                      <p className="text-slate-900">{selectedJob.company_name}</p>
+                    </div>
+                    {selectedJob.company_email && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">Email</label>
+                        <p className="text-slate-900">{selectedJob.company_email}</p>
+                      </div>
+                    )}
+                    {selectedJob.company_phone && (
+                      <div>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">Phone</label>
+                        <p className="text-slate-900">{selectedJob.company_phone}</p>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Location</label>
+                      <p className="text-slate-900">{selectedJob.location_name}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Job Details */}
+                <div>
+                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Job Details</h4>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Job Type</label>
+                      <p className="text-slate-900">{selectedJob.job_type?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Category</label>
+                      <p className="text-slate-900">{selectedJob.category_name}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Salary Range</label>
+                      <p className="text-slate-900">${selectedJob.salary_min?.toLocaleString()} - ${selectedJob.salary_max?.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Posted Date</label>
+                      <p className="text-slate-900">{new Date(selectedJob.posted_at).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Application Information */}
+                <div className="bg-slate-50 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Your Application</h4>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Application Status</label>
+                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedJob.application_status)}`}>
+                        {selectedJob.application_status?.charAt(0).toUpperCase() + selectedJob.application_status?.slice(1)}
+                      </span>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-600 mb-1">Applied Date</label>
+                      <p className="text-slate-900">{new Date(selectedJob.applied_at).toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
+                  <button
+                    onClick={() => setShowJobModal(false)}
+                    className="px-6 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowJobModal(false);
+                      handleNavigateToJob(selectedJob.id);
+                    }}
+                    className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                  >
+                    <FaBriefcase />
+                    Go to Job Page
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </div>
