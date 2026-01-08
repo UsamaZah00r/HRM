@@ -54,19 +54,38 @@ const CandidateProfile = () => {
     projects: [],
     skills: []
   });
+  const [formData, setFormData] = useState({
+    personal: {},
+    family: {},
+    bank: {},
+    vehicle: {}
+  });
 
   useEffect(() => {
     if (user?.id) {
       // Load all profile data
+      const personal = getCandidatePersonalInfo(user.id);
+      const family = getCandidateFamilyInfo(user.id);
+      const bank = getCandidateBankInfo(user.id);
+      const vehicle = getCandidateVehicleInfo(user.id);
+      
       setProfileData({
-        personal: getCandidatePersonalInfo(user.id),
-        family: getCandidateFamilyInfo(user.id),
-        bank: getCandidateBankInfo(user.id),
-        vehicle: getCandidateVehicleInfo(user.id),
+        personal,
+        family,
+        bank,
+        vehicle,
         education: getCandidateEducation(user.id),
         experience: getCandidateExperiences(user.id),
         projects: getCandidateProjects(user.id),
         skills: getCandidateSkills(user.id)
+      });
+
+      // Initialize form data
+      setFormData({
+        personal: { ...user, ...personal },
+        family: family || {},
+        bank: bank || {},
+        vehicle: vehicle || {}
       });
     }
   }, [user]);
@@ -357,6 +376,121 @@ const CandidateProfile = () => {
       ...prev,
       [section]: !prev[section]
     }));
+    
+    // Reset form data when canceling edit
+    if (editMode[section]) {
+      if (section === 'personal') {
+        setFormData(prev => ({
+          ...prev,
+          personal: { ...user, ...profileData.personal }
+        }));
+      } else {
+        setFormData(prev => ({
+          ...prev,
+          [section]: profileData[section] || {}
+        }));
+      }
+    }
+  };
+
+  const handleInputChange = (section, field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [field]: value
+      }
+    }));
+  };
+
+  const handleSaveInlineEdit = async (section) => {
+    try {
+      const dataToSave = formData[section];
+      
+      if (section === 'personal') {
+        // Update main candidate record
+        await update(user.id, dataToSave);
+        
+        // Update or create personal info
+        if (profileData.personal) {
+          mockData.candidate_personal_info = mockData.candidate_personal_info.map(info =>
+            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
+          );
+        } else {
+          mockData.candidate_personal_info.push({
+            id: Date.now(),
+            candidate_id: user.id,
+            ...dataToSave,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+        }
+        
+        setProfileData(prev => ({
+          ...prev,
+          personal: { ...prev.personal, ...dataToSave }
+        }));
+      } else if (section === 'family') {
+        if (profileData.family) {
+          mockData.candidate_family_info = mockData.candidate_family_info.map(info =>
+            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
+          );
+        } else {
+          mockData.candidate_family_info.push({
+            id: Date.now(),
+            candidate_id: user.id,
+            ...dataToSave,
+            created_at: new Date().toISOString()
+          });
+        }
+        
+        setProfileData(prev => ({
+          ...prev,
+          family: { ...prev.family, ...dataToSave }
+        }));
+      } else if (section === 'bank') {
+        if (profileData.bank) {
+          mockData.candidate_bank_info = mockData.candidate_bank_info.map(info =>
+            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
+          );
+        } else {
+          mockData.candidate_bank_info.push({
+            id: Date.now(),
+            candidate_id: user.id,
+            ...dataToSave,
+            created_at: new Date().toISOString()
+          });
+        }
+        
+        setProfileData(prev => ({
+          ...prev,
+          bank: { ...prev.bank, ...dataToSave }
+        }));
+      } else if (section === 'vehicle') {
+        if (profileData.vehicle) {
+          mockData.candidate_vehicle_info = mockData.candidate_vehicle_info.map(info =>
+            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
+          );
+        } else {
+          mockData.candidate_vehicle_info.push({
+            id: Date.now(),
+            candidate_id: user.id,
+            ...dataToSave,
+            created_at: new Date().toISOString()
+          });
+        }
+        
+        setProfileData(prev => ({
+          ...prev,
+          vehicle: { ...prev.vehicle, ...dataToSave }
+        }));
+      }
+      
+      setEditMode(prev => ({ ...prev, [section]: false }));
+      success(`${section.charAt(0).toUpperCase() + section.slice(1)} information updated successfully`);
+    } catch (err) {
+      error(`Failed to update ${section} information: ${err.message}`);
+    }
   };
 
   const calculateProfileCompletion = () => {
@@ -390,11 +524,11 @@ const CandidateProfile = () => {
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-lg font-semibold text-slate-900">Personal Information</h3>
         <button
-          onClick={handleEditPersonalInfo}
+          onClick={() => toggleEditMode('personal')}
           className="flex items-center gap-2 px-4 py-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
         >
-          <FaEdit />
-          Edit
+          {editMode.personal ? <FaTimes /> : <FaEdit />}
+          {editMode.personal ? 'Cancel' : 'Edit'}
         </button>
       </div>
 
@@ -403,7 +537,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">First Name</label>
           <input
             type="text"
-            value={user?.first_name || ''}
+            value={editMode.personal ? (formData.personal?.first_name || '') : (user?.first_name || '')}
+            onChange={(e) => handleInputChange('personal', 'first_name', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -412,7 +547,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Last Name</label>
           <input
             type="text"
-            value={user?.last_name || ''}
+            value={editMode.personal ? (formData.personal?.last_name || '') : (user?.last_name || '')}
+            onChange={(e) => handleInputChange('personal', 'last_name', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -421,7 +557,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
           <input
             type="email"
-            value={user?.email || ''}
+            value={editMode.personal ? (formData.personal?.email || '') : (user?.email || '')}
+            onChange={(e) => handleInputChange('personal', 'email', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -430,7 +567,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Phone</label>
           <input
             type="tel"
-            value={user?.phone || ''}
+            value={editMode.personal ? (formData.personal?.phone || '') : (user?.phone || '')}
+            onChange={(e) => handleInputChange('personal', 'phone', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -439,7 +577,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Date of Birth</label>
           <input
             type="date"
-            value={profileData.personal?.date_of_birth || ''}
+            value={editMode.personal ? (formData.personal?.date_of_birth || '') : (profileData.personal?.date_of_birth || '')}
+            onChange={(e) => handleInputChange('personal', 'date_of_birth', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -448,7 +587,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">CNIC Number</label>
           <input
             type="text"
-            value={profileData.personal?.cnic_no || ''}
+            value={editMode.personal ? (formData.personal?.cnic_no || '') : (profileData.personal?.cnic_no || '')}
+            onChange={(e) => handleInputChange('personal', 'cnic_no', e.target.value)}
             disabled={!editMode.personal}
             placeholder="12345-6789012-3"
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -458,7 +598,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">City</label>
           <input
             type="text"
-            value={profileData.personal?.city || ''}
+            value={editMode.personal ? (formData.personal?.city || '') : (profileData.personal?.city || '')}
+            onChange={(e) => handleInputChange('personal', 'city', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -467,7 +608,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Country</label>
           <input
             type="text"
-            value={profileData.personal?.country || ''}
+            value={editMode.personal ? (formData.personal?.country || '') : (profileData.personal?.country || '')}
+            onChange={(e) => handleInputChange('personal', 'country', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -476,7 +618,11 @@ const CandidateProfile = () => {
 
       {editMode.personal && (
         <div className="mt-6 flex gap-3">
-          <button className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+          <button 
+            onClick={() => handleSaveInlineEdit('personal')}
+            disabled={isLoading}
+            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
             <FaSave />
             Save Changes
           </button>
@@ -512,7 +658,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Name</label>
               <input
                 type="text"
-                value={profileData.family?.father_name || ''}
+                value={editMode.family ? (formData.family?.father_name || '') : (profileData.family?.father_name || '')}
+                onChange={(e) => handleInputChange('family', 'father_name', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -521,7 +668,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Contact</label>
               <input
                 type="tel"
-                value={profileData.family?.father_contact_no || ''}
+                value={editMode.family ? (formData.family?.father_contact_no || '') : (profileData.family?.father_contact_no || '')}
+                onChange={(e) => handleInputChange('family', 'father_contact_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -530,7 +678,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Occupation</label>
               <input
                 type="text"
-                value={profileData.family?.father_occupation || ''}
+                value={editMode.family ? (formData.family?.father_occupation || '') : (profileData.family?.father_occupation || '')}
+                onChange={(e) => handleInputChange('family', 'father_occupation', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -539,7 +688,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's CNIC</label>
               <input
                 type="text"
-                value={profileData.family?.father_cnic_no || ''}
+                value={editMode.family ? (formData.family?.father_cnic_no || '') : (profileData.family?.father_cnic_no || '')}
+                onChange={(e) => handleInputChange('family', 'father_cnic_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -554,7 +704,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Name</label>
               <input
                 type="text"
-                value={profileData.family?.mother_name || ''}
+                value={editMode.family ? (formData.family?.mother_name || '') : (profileData.family?.mother_name || '')}
+                onChange={(e) => handleInputChange('family', 'mother_name', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -563,7 +714,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Contact</label>
               <input
                 type="tel"
-                value={profileData.family?.mother_contact_no || ''}
+                value={editMode.family ? (formData.family?.mother_contact_no || '') : (profileData.family?.mother_contact_no || '')}
+                onChange={(e) => handleInputChange('family', 'mother_contact_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -572,7 +724,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Occupation</label>
               <input
                 type="text"
-                value={profileData.family?.mother_occupation || ''}
+                value={editMode.family ? (formData.family?.mother_occupation || '') : (profileData.family?.mother_occupation || '')}
+                onChange={(e) => handleInputChange('family', 'mother_occupation', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -581,7 +734,8 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's CNIC</label>
               <input
                 type="text"
-                value={profileData.family?.mother_cnic_no || ''}
+                value={editMode.family ? (formData.family?.mother_cnic_no || '') : (profileData.family?.mother_cnic_no || '')}
+                onChange={(e) => handleInputChange('family', 'mother_cnic_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
               />
@@ -592,7 +746,11 @@ const CandidateProfile = () => {
 
       {editMode.family && (
         <div className="mt-6 flex gap-3">
-          <button className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+          <button 
+            onClick={() => handleSaveInlineEdit('family')}
+            disabled={isLoading}
+            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
             <FaSave />
             Save Changes
           </button>
@@ -771,7 +929,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Account Title</label>
           <input
             type="text"
-            value={profileData.bank?.account_title || ''}
+            value={editMode.bank ? (formData.bank?.account_title || '') : (profileData.bank?.account_title || '')}
+            onChange={(e) => handleInputChange('bank', 'account_title', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -780,7 +939,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Bank Name</label>
           <input
             type="text"
-            value={profileData.bank?.bank_name || ''}
+            value={editMode.bank ? (formData.bank?.bank_name || '') : (profileData.bank?.bank_name || '')}
+            onChange={(e) => handleInputChange('bank', 'bank_name', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -789,7 +949,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Account Number</label>
           <input
             type="text"
-            value={profileData.bank?.bank_account_no || ''}
+            value={editMode.bank ? (formData.bank?.bank_account_no || '') : (profileData.bank?.bank_account_no || '')}
+            onChange={(e) => handleInputChange('bank', 'bank_account_no', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -798,7 +959,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Branch Code</label>
           <input
             type="text"
-            value={profileData.bank?.branch_code || ''}
+            value={editMode.bank ? (formData.bank?.branch_code || '') : (profileData.bank?.branch_code || '')}
+            onChange={(e) => handleInputChange('bank', 'branch_code', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -806,7 +968,8 @@ const CandidateProfile = () => {
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-slate-700 mb-2">Bank Address</label>
           <textarea
-            value={profileData.bank?.bank_address || ''}
+            value={editMode.bank ? (formData.bank?.bank_address || '') : (profileData.bank?.bank_address || '')}
+            onChange={(e) => handleInputChange('bank', 'bank_address', e.target.value)}
             disabled={!editMode.bank}
             rows={3}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -816,7 +979,11 @@ const CandidateProfile = () => {
 
       {editMode.bank && (
         <div className="mt-6 flex gap-3">
-          <button className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+          <button 
+            onClick={() => handleSaveInlineEdit('bank')}
+            disabled={isLoading}
+            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
             <FaSave />
             Save Changes
           </button>
@@ -848,7 +1015,8 @@ const CandidateProfile = () => {
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Vehicle Type</label>
           <select
-            value={profileData.vehicle?.vehicle_type || ''}
+            value={editMode.vehicle ? (formData.vehicle?.vehicle_type || '') : (profileData.vehicle?.vehicle_type || '')}
+            onChange={(e) => handleInputChange('vehicle', 'vehicle_type', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           >
@@ -863,7 +1031,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Vehicle Number</label>
           <input
             type="text"
-            value={profileData.vehicle?.vehicle_no || ''}
+            value={editMode.vehicle ? (formData.vehicle?.vehicle_no || '') : (profileData.vehicle?.vehicle_no || '')}
+            onChange={(e) => handleInputChange('vehicle', 'vehicle_no', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -872,7 +1041,8 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">License Number</label>
           <input
             type="text"
-            value={profileData.vehicle?.license_no || ''}
+            value={editMode.vehicle ? (formData.vehicle?.license_no || '') : (profileData.vehicle?.license_no || '')}
+            onChange={(e) => handleInputChange('vehicle', 'license_no', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
           />
@@ -881,7 +1051,11 @@ const CandidateProfile = () => {
 
       {editMode.vehicle && (
         <div className="mt-6 flex gap-3">
-          <button className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2">
+          <button 
+            onClick={() => handleSaveInlineEdit('vehicle')}
+            disabled={isLoading}
+            className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 disabled:opacity-50"
+          >
             <FaSave />
             Save Changes
           </button>

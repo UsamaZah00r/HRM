@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -9,6 +10,7 @@ import { getJobsByClient, getApplicationsByJob, getClientUsers } from '../data/m
 
 const ClientDashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
   const [clientUsers, setClientUsers] = useState([]);
@@ -122,7 +124,10 @@ const ClientDashboard = () => {
                   <h3 className="text-lg font-semibold text-slate-900">Recent Job Postings</h3>
                   <p className="text-sm text-slate-600 mt-1">Your latest job vacancies</p>
                 </div>
-                <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+                <button 
+                  onClick={() => navigate('/client/jobs')}
+                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                >
                   <FaPlus className="text-sm" />
                   Post Job
                 </button>
@@ -142,10 +147,16 @@ const ClientDashboard = () => {
                         {job.status}
                       </span>
                       <div className="flex gap-1">
-                        <button className="p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+                        <button 
+                          onClick={() => navigate(`/client/jobs/${job.id}`)}
+                          className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
+                        >
                           <FaEye className="text-sm" />
                         </button>
-                        <button className="p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+                        <button 
+                          onClick={() => navigate('/client/jobs')}
+                          className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
+                        >
                           <FaEdit className="text-sm" />
                         </button>
                       </div>
@@ -154,9 +165,12 @@ const ClientDashboard = () => {
                 ))}
               </div>
               <div className="mt-4 pt-4 border-t border-slate-200">
-                <a href="/client/jobs" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                <button 
+                  onClick={() => navigate('/client/jobs')}
+                  className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                >
                   View all jobs →
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -185,7 +199,10 @@ const ClientDashboard = () => {
                       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(application.status)}`}>
                         {application.status}
                       </span>
-                      <button className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                      <button 
+                        onClick={() => navigate('/client/applications')}
+                        className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                      >
                         Review
                       </button>
                     </div>
@@ -193,9 +210,12 @@ const ClientDashboard = () => {
                 ))}
               </div>
               <div className="mt-4 pt-4 border-t border-slate-200">
-                <a href="/client/applications" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                <button 
+                  onClick={() => navigate('/client/applications')}
+                  className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                >
                   View all applications →
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -209,7 +229,10 @@ const ClientDashboard = () => {
                 <h3 className="text-lg font-semibold text-slate-900">Team Members</h3>
                 <p className="text-sm text-slate-600 mt-1">HR staff with access to your company portal</p>
               </div>
-              <button className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">
+              <button 
+                onClick={() => navigate('/client/team')}
+                className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+              >
                 <FaPlus className="text-sm" />
                 Add Member
               </button>
@@ -229,10 +252,16 @@ const ClientDashboard = () => {
                     </div>
                   </div>
                   <div className="flex gap-1">
-                    <button className="p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+                    <button 
+                      onClick={() => navigate('/client/team')}
+                      className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
+                    >
                       <FaEdit className="text-sm" />
                     </button>
-                    <button className="p-2 text-slate-400 hover:text-red-600 transition-colors">
+                    <button 
+                      onClick={() => navigate('/client/team')}
+                      className="p-2 text-slate-400 hover:text-red-600 transition-colors"
+                    >
                       <FaTrash className="text-sm" />
                     </button>
                   </div>
@@ -246,21 +275,30 @@ const ClientDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <h3 className="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/client/jobs')}
+              className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+            >
               <FaPlus className="text-indigo-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Post New Job</div>
                 <div className="text-sm text-slate-600">Create a new job posting</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/client/applications')}
+              className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors"
+            >
               <FaUsers className="text-green-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Review Applications</div>
                 <div className="text-sm text-slate-600">Check new candidate applications</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors">
+            <button 
+              onClick={() => navigate('/client/team')}
+              className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+            >
               <FaUserTie className="text-purple-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Manage Team</div>

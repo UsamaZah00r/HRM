@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
   FaCheck, FaTimes, FaEye, FaClock, FaBuilding, FaPhone, FaEnvelope,
   FaUsers, FaPlus, FaSearch
@@ -9,6 +10,7 @@ import { getClientRequests } from '../data/mockData';
 
 const AdminClientRequests = () => {
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const [requests, setRequests] = useState([]);
   const [filteredRequests, setFilteredRequests] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -59,7 +61,7 @@ const AdminClientRequests = () => {
         ? { ...request, status: 'approved', reviewed_at: new Date().toISOString(), reviewed_by: user.id }
         : request
     ));
-    alert('Client request approved successfully!');
+    success('Client request approved successfully!');
   };
 
   const handleRejectRequest = (requestId) => {
@@ -69,7 +71,7 @@ const AdminClientRequests = () => {
         ? { ...request, status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.id }
         : request
     ));
-    alert('Client request rejected.');
+    error('Client request rejected.');
   };
 
   const handleCreateClient = (e) => {
@@ -96,7 +98,7 @@ const AdminClientRequests = () => {
       company_size: '',
       password: ''
     });
-    alert('Client created successfully!');
+    success('Client created successfully!');
   };
 
   const getStatusColor = (status) => {

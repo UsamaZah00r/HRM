@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
-  FaUsers, FaPlus, FaEye, FaEdit, FaTrash, FaSearch, FaToggleOn, FaToggleOff,
-  FaEnvelope, FaPhone, FaCalendar, FaUserTie, FaBuilding, FaCheck, FaTimes
+  FaUsers, FaPlus, FaEye, FaTrash, FaSearch, FaToggleOn, FaToggleOff,
+  FaEnvelope, FaCalendar, FaUserTie, FaBuilding, FaCheck, FaTimes
 } from 'react-icons/fa';
 import { getClientUsers, mockData } from '../data/mockData';
 
 const ClientTeam = () => {
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const [teamMembers, setTeamMembers] = useState([]);
   const [filteredMembers, setFilteredMembers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -77,7 +79,7 @@ const ClientTeam = () => {
       password: '',
       role_id: 1
     });
-    alert('Team member added successfully!');
+    success('Team member added successfully!');
   };
 
   const handleCreateClient = (e) => {
@@ -106,7 +108,7 @@ const ClientTeam = () => {
       business_type: '',
       employees_count: ''
     });
-    alert('New client company created successfully!');
+    success('New client company created successfully!');
   };
 
   const handleToggleStatus = (memberId) => {
@@ -120,7 +122,7 @@ const ClientTeam = () => {
   const handleDeleteMember = (memberId) => {
     if (window.confirm('Are you sure you want to remove this team member?')) {
       setTeamMembers(prev => prev.filter(member => member.id !== memberId));
-      alert('Team member removed successfully!');
+      success('Team member removed successfully!');
     }
   };
 

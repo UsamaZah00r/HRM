@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
   FaSearch, FaFilter, FaMapMarkerAlt, FaClock, FaDollarSign,
   FaBuilding, FaBookmark, FaEye, FaHeart, FaRegHeart, FaTimes,
-  FaChevronDown, FaChevronUp, FaSlidersH
+  FaChevronDown, FaChevronUp, FaSlidersH, FaCheck
 } from 'react-icons/fa';
 import { getJobs, mockData } from '../data/mockData';
 
 const CandidateJobs = () => {
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const navigate = useNavigate();
   const [jobs, setJobs] = useState([]);
   const [filteredJobs, setFilteredJobs] = useState([]);
@@ -25,7 +27,10 @@ const CandidateJobs = () => {
     postedWithin: [],
     workModes: []
   });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [jobsPerPage] = useState(10);
   const [savedJobs, setSavedJobs] = useState(new Set());
+  const [sortBy, setSortBy] = useState('recent');
   const [showFilterSidebar, setShowFilterSidebar] = useState(false);
   const [expandedSections, setExpandedSections] = useState({
     category: true,
@@ -199,9 +204,50 @@ const CandidateJobs = () => {
     }
   };
 
-  const handleApplyJob = (jobId) => {
-    // In a real app, this would open an application modal or navigate to application page
-    alert(`Application submitted for job ID: ${jobId}. This is a demo.`);
+  const handleApplyJob = async (jobId) => {
+    try {
+      // Check if already applied
+      const existingApplication = mockData.job_applications.find(app => 
+        app.job_id === jobId && app.candidate_id === user.id
+      );
+      
+      if (existingApplication) {
+        error('You have already applied to this job');
+        return;
+      }
+
+      // Create new application
+      const newApplication = {
+        id: Date.now(),
+        job_id: jobId,
+        candidate_id: user.id,
+        status: 'applied',
+        cover_letter: '',
+        applied_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      // Add to mock data
+      mockData.job_applications.push(newApplication);
+      
+      success('Application submitted successfully!');
+      
+      // Navigate to applications page
+      navigate('/candidate/applications');
+    } catch (err) {
+      error('Failed to submit application. Please try again.');
+    }
+  };
+
+  // Pagination calculations
+  const indexOfLastJob = currentPage * jobsPerPage;
+  const indexOfFirstJob = indexOfLastJob - jobsPerPage;
+  const currentJobs = filteredJobs.slice(indexOfFirstJob, indexOfLastJob);
+  const totalPages = Math.ceil(filteredJobs.length / jobsPerPage);
+
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const categories = [...new Set(jobs.map(job => job.category_name))];
@@ -609,7 +655,12 @@ const CandidateJobs = () => {
 
             {/* Jobs List */}
             <div className="space-y-4">
-              {filteredJobs.map((job) => (
+              {currentJobs.map((job) => {
+                const hasApplied = mockData.job_applications.some(app => 
+                  app.job_id === job.id && app.candidate_id === user?.id
+                );
+                
+                return (
                 <div key={job.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -667,12 +718,19 @@ const CandidateJobs = () => {
                                 <FaEye />
                                 View Details
                               </button>
-                              <button
-                                onClick={() => handleApplyJob(job.id)}
-                                className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-                              >
-                                Apply Now
-                              </button>
+                              {hasApplied ? (
+                                <span className="flex items-center gap-2 px-6 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
+                                  <FaCheck />
+                                  Applied
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handleApplyJob(job.id)}
+                                  className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                                >
+                                  Apply Now
+                                </button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -680,11 +738,12 @@ const CandidateJobs = () => {
                     </div>
                   </div>
                 </div>
-              ))}
+              );
+              })}
             </div>
 
             {/* No Results */}
-            {filteredJobs.length === 0 && (
+            {currentJobs.length === 0 && filteredJobs.length === 0 && (
               <div className="text-center py-12">
                 <FaSearch className="text-4xl text-slate-300 mx-auto mb-4" />
                 <h3 className="text-lg font-semibold text-slate-900 mb-2">No jobs found</h3>
@@ -699,19 +758,35 @@ const CandidateJobs = () => {
             )}
 
             {/* Pagination */}
-            {filteredJobs.length > 0 && (
+            {filteredJobs.length > 0 && totalPages > 1 && (
               <div className="flex items-center justify-center gap-2">
-                <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+                <button 
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   Previous
                 </button>
-                <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg">1</button>
-                <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
-                  2
-                </button>
-                <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
-                  3
-                </button>
-                <button className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors">
+                
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNumber => (
+                  <button 
+                    key={pageNumber}
+                    onClick={() => handlePageChange(pageNumber)}
+                    className={`px-4 py-2 rounded-lg transition-colors ${
+                      currentPage === pageNumber 
+                        ? 'bg-indigo-600 text-white' 
+                        : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
+                
+                <button 
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="px-4 py-2 border border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
                   Next
                 </button>
               </div>

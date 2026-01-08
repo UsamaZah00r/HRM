@@ -1,17 +1,57 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
   FaUsers, FaBuilding, FaBriefcase, FaClipboardList, FaChartLine, 
-  FaCalendar, FaArrowUp, FaArrowDown, FaEye, FaDownload
+  FaArrowUp, FaArrowDown, FaEye, FaDownload
 } from 'react-icons/fa';
 import { getPlatformStats, getClients, getJobs, getCandidates, mockData } from '../data/mockData';
 
 const AdminAnalytics = () => {
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const [stats, setStats] = useState({});
   const [timeRange, setTimeRange] = useState('30');
   const [loading, setLoading] = useState(true);
+
+  const handleExportReport = () => {
+    try {
+      const reportData = {
+        'Total Clients': stats.total_clients,
+        'Active Jobs': stats.active_jobs,
+        'Total Candidates': stats.total_candidates,
+        'Applications': stats.total_applications,
+        'Verified Clients': stats.verified_clients,
+        'Pending Requests': stats.pending_requests,
+        'Active Candidates': stats.active_candidates,
+        'Jobs This Month': stats.jobs_posted_this_month,
+        'Client Growth': `${stats.client_growth}%`,
+        'Job Growth': `${stats.job_growth}%`,
+        'Candidate Growth': `${stats.candidate_growth}%`,
+        'Application Growth': `${stats.application_growth}%`
+      };
+      
+      const csvContent = [
+        'Metric,Value',
+        ...Object.entries(reportData).map(([key, value]) => `"${key}","${value}"`)
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analytics-report-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      success('Analytics report exported successfully!');
+    } catch (err) {
+      error('Failed to export analytics report');
+    }
+  };
 
   useEffect(() => {
     setTimeout(() => {
@@ -103,7 +143,10 @@ const AdminAnalytics = () => {
               <option value="90">Last 90 days</option>
               <option value="365">Last year</option>
             </select>
-            <button className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all">
+            <button 
+              onClick={handleExportReport}
+              className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all"
+            >
               <FaDownload />
               Export Report
             </button>

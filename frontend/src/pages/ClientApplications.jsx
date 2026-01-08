@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
-  FaUser, FaEye, FaCheck, FaTimes, FaSearch, FaFilter, FaDownload,
-  FaBriefcase, FaCalendar, FaEnvelope, FaPhone, FaGraduationCap, FaStar
+  FaUser, FaEye, FaCheck, FaTimes, FaSearch, FaDownload,
+  FaBriefcase, FaCalendar, FaEnvelope, FaPhone, FaStar
 } from 'react-icons/fa';
 import { getJobsByClient, getApplicationsByJob, mockData } from '../data/mockData';
 
 const ClientApplications = () => {
   const { user } = useAuth();
+  const { success, error } = useNotification();
   const [applications, setApplications] = useState([]);
   const [filteredApplications, setFilteredApplications] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -73,12 +75,46 @@ const ClientApplications = () => {
         ? { ...app, status: newStatus, updated_at: new Date().toISOString() }
         : app
     ));
-    alert(`Application ${newStatus} successfully!`);
+    success(`Application ${newStatus} successfully!`);
   };
 
   const handleViewDetails = (application) => {
     setSelectedApplication(application);
     setShowDetailsModal(true);
+  };
+
+  const handleExportApplications = () => {
+    try {
+      const csvData = filteredApplications.map(app => ({
+        'Candidate Name': `${app.candidate?.first_name} ${app.candidate?.last_name}`,
+        'Email': app.candidate?.email,
+        'Phone': app.candidate?.phone,
+        'Job Title': app.job?.title,
+        'Status': app.status,
+        'Applied Date': new Date(app.applied_at).toLocaleDateString(),
+        'Current Company': app.candidate?.current_company,
+        'Current Position': app.candidate?.current_designation
+      }));
+      
+      const csvContent = [
+        Object.keys(csvData[0]).join(','),
+        ...csvData.map(row => Object.values(row).map(val => `"${val}"`).join(','))
+      ].join('\n');
+      
+      const blob = new Blob([csvContent], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `applications-${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      success('Applications exported successfully!');
+    } catch (error) {
+      error('Failed to export applications');
+    }
   };
 
   const getStatusColor = (status) => {
@@ -110,7 +146,10 @@ const ClientApplications = () => {
             <h2 className="text-2xl font-bold text-slate-900">Job Applications</h2>
             <p className="text-slate-600">Review and manage candidate applications</p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all">
+          <button 
+            onClick={handleExportApplications}
+            className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all"
+          >
             <FaDownload />
             Export Applications
           </button>

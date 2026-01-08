@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
   FaUser, FaClipboardList, FaEye, FaClock, 
-  FaCheck, FaTimes, FaEdit, FaPlus, FaChartLine 
+  FaCheck, FaTimes, FaEdit, FaChartLine 
 } from 'react-icons/fa';
 import { 
   getApplicationsByCandidate, 
@@ -14,11 +16,14 @@ import {
   getCandidateVehicleInfo,
   getCandidateEducation,
   getCandidateExperiences,
-  getCandidateProjects
+  getCandidateProjects,
+  mockData
 } from '../data/mockData';
 
 const CandidateDashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { success, error } = useNotification();
   const [applications, setApplications] = useState([]);
   const [recentJobs, setRecentJobs] = useState([]);
   const [stats, setStats] = useState({});
@@ -81,6 +86,62 @@ const CandidateDashboard = () => {
       case 'hired': return FaCheck;
       default: return FaEye;
     }
+  };
+
+  const handleApplyToJob = async (jobId) => {
+    try {
+      // Check if already applied
+      const existingApplication = applications.find(app => app.job_id === jobId);
+      if (existingApplication) {
+        error('You have already applied to this job');
+        return;
+      }
+
+      // Create new application
+      const newApplication = {
+        id: Date.now(),
+        job_id: jobId,
+        candidate_id: user.id,
+        status: 'applied',
+        applied_at: new Date().toISOString(),
+        cover_letter: '',
+        resume_url: ''
+      };
+
+      // Add to applications list
+      setApplications(prev => [...prev, newApplication]);
+      
+      // Update stats
+      setStats(prev => ({
+        ...prev,
+        total_applications: (prev.total_applications || 0) + 1,
+        pending: (prev.pending || 0) + 1
+      }));
+
+      success('Application submitted successfully!');
+    } catch (err) {
+      error('Failed to submit application. Please try again.');
+    }
+  };
+
+  const handleViewApplication = (applicationId) => {
+    navigate('/candidate/applications');
+  };
+
+  const handleViewJob = (jobId) => {
+    navigate(`/candidate/jobs/${jobId}`);
+  };
+
+  const handleNavigateToProfile = () => {
+    navigate('/candidate/profile');
+  };
+
+  const handleNavigateToJobs = () => {
+    navigate('/candidate/jobs');
+  };
+
+  const handleNavigateToApplications = () => {
+    navigate('/candidate/applications');
   };
 
   const statCards = [
@@ -187,7 +248,10 @@ const CandidateDashboard = () => {
                           style={{ width: `${section.progress}%` }}
                         ></div>
                       </div>
-                      <button className="text-indigo-600 hover:text-indigo-800 text-sm font-medium">
+                      <button 
+                        onClick={() => handleNavigateToProfile()}
+                        className="text-indigo-600 hover:text-indigo-800 text-sm font-medium"
+                      >
                         {section.completed ? 'Edit' : 'Complete'}
                       </button>
                     </div>
@@ -195,9 +259,12 @@ const CandidateDashboard = () => {
                 ))}
               </div>
               <div className="mt-6 pt-4 border-t border-slate-200">
-                <a href="/candidate/profile" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                <button 
+                  onClick={handleNavigateToProfile}
+                  className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                >
                   Complete profile →
-                </a>
+                </button>
               </div>
             </div>
           </div>
@@ -223,7 +290,10 @@ const CandidateDashboard = () => {
                           <StatusIcon className="text-xs" />
                           {application.status}
                         </span>
-                        <button className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                        <button 
+                          onClick={() => handleViewApplication(application.id)}
+                          className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                        >
                           View
                         </button>
                       </div>
@@ -234,18 +304,24 @@ const CandidateDashboard = () => {
                     <FaClipboardList className="text-4xl text-slate-300 mx-auto mb-4" />
                     <h4 className="font-semibold text-slate-900 mb-2">No Applications Yet</h4>
                     <p className="text-slate-600 mb-4">Start applying to jobs to see your application status here.</p>
-                    <a href="/candidate/jobs" className="inline-flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all">
+                    <button 
+                      onClick={handleNavigateToJobs}
+                      className="inline-flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all"
+                    >
                       <FaEye />
                       Browse Jobs
-                    </a>
+                    </button>
                   </div>
                 )}
               </div>
               {applications.length > 0 && (
                 <div className="mt-4 pt-4 border-t border-slate-200">
-                  <a href="/candidate/applications" className="text-indigo-600 hover:text-indigo-800 font-medium text-sm">
+                  <button 
+                    onClick={handleNavigateToApplications}
+                    className="text-indigo-600 hover:text-indigo-800 font-medium text-sm"
+                  >
                     View all applications →
-                  </a>
+                  </button>
                 </div>
               )}
             </div>
@@ -260,34 +336,59 @@ const CandidateDashboard = () => {
                 <h3 className="text-lg font-semibold text-slate-900">Recent Job Opportunities</h3>
                 <p className="text-sm text-slate-600 mt-1">Latest jobs matching your profile</p>
               </div>
-              <a href="/candidate/jobs" className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all">
+              <button 
+                onClick={handleNavigateToJobs}
+                className="flex items-center gap-2 px-4 py-2 gradient-primary text-white rounded-lg hover:shadow-lg transition-all"
+              >
                 <FaEye className="text-sm" />
                 Browse All
-              </a>
+              </button>
             </div>
           </div>
           <div className="p-6">
             <div className="grid md:grid-cols-2 gap-4">
-              {recentJobs.map((job) => (
-                <div key={job.id} className="p-4 border border-slate-200 rounded-lg hover:border-indigo-300 transition-colors">
-                  <div className="flex items-start justify-between mb-3">
-                    <div>
-                      <h4 className="font-semibold text-slate-900">{job.title}</h4>
-                      <p className="text-sm text-slate-600">Company #{job.client_id}</p>
+              {recentJobs.map((job) => {
+                const company = mockData.clients.find(c => c.id === job.client_id);
+                const hasApplied = applications.some(app => app.job_id === job.id);
+                
+                return (
+                  <div key={job.id} className="p-4 border border-slate-200 rounded-lg hover:border-indigo-300 transition-colors">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <h4 className="font-semibold text-slate-900">{job.title}</h4>
+                        <p className="text-sm text-slate-600">{company?.company_name || `Company #${job.client_id}`}</p>
+                      </div>
+                      <span className="text-xs text-slate-500">{new Date(job.posted_at).toLocaleDateString()}</span>
                     </div>
-                    <span className="text-xs text-slate-500">{new Date(job.posted_at).toLocaleDateString()}</span>
+                    <p className="text-sm text-slate-600 mb-3 line-clamp-2">{job.description}</p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-green-600">
+                        ${job.salary_min?.toLocaleString()} - ${job.salary_max?.toLocaleString()}
+                      </span>
+                      <div className="flex gap-2">
+                        <button 
+                          onClick={() => handleViewJob(job.id)}
+                          className="px-3 py-1 border border-indigo-600 text-indigo-600 text-sm rounded hover:bg-indigo-50 transition-all"
+                        >
+                          View
+                        </button>
+                        {hasApplied ? (
+                          <span className="px-3 py-1 bg-green-100 text-green-600 text-sm rounded">
+                            Applied
+                          </span>
+                        ) : (
+                          <button 
+                            onClick={() => handleApplyToJob(job.id)}
+                            className="px-3 py-1 gradient-primary text-white text-sm rounded hover:shadow-lg transition-all"
+                          >
+                            Apply
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-sm text-slate-600 mb-3 line-clamp-2">{job.description}</p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-green-600">
-                      ${job.salary_min?.toLocaleString()} - ${job.salary_max?.toLocaleString()}
-                    </span>
-                    <button className="px-3 py-1 gradient-primary text-white text-sm rounded hover:shadow-lg transition-all">
-                      Apply
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -296,21 +397,30 @@ const CandidateDashboard = () => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <h3 className="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors">
+            <button 
+              onClick={handleNavigateToProfile}
+              className="flex items-center gap-3 p-4 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+            >
               <FaUser className="text-indigo-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Update Profile</div>
                 <div className="text-sm text-slate-600">Complete your professional profile</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors">
+            <button 
+              onClick={handleNavigateToJobs}
+              className="flex items-center gap-3 p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors"
+            >
               <FaEye className="text-green-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Browse Jobs</div>
                 <div className="text-sm text-slate-600">Find new opportunities</div>
               </div>
             </button>
-            <button className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors">
+            <button 
+              onClick={handleNavigateToApplications}
+              className="flex items-center gap-3 p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors"
+            >
               <FaChartLine className="text-purple-600 text-xl" />
               <div className="text-left">
                 <div className="font-semibold text-slate-900">Track Applications</div>
