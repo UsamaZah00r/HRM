@@ -144,7 +144,7 @@ function HomePage() {
       linkText: 'Join as Candidate',
       iconBg: 'from-indigo-500 to-purple-600',
       featured: false
-    },
+    },      
     {
       icon: FaBuilding,
       title: 'Company Portal',
