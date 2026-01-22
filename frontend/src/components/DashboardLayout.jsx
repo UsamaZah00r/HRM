@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { 
   FaBriefcase, FaSignOutAlt, FaBars, FaTimes, FaHome, FaUsers, 
-  FaClipboardList, FaChartBar, FaUserTie, FaBuilding, FaChevronLeft, FaChevronRight 
+  FaClipboardList, FaChartBar, FaUserTie, FaBuilding, FaChevronLeft, FaChevronRight ,FaUserShield
 } from 'react-icons/fa';
 
 const DashboardLayout = ({ children, title }) => {
@@ -20,7 +20,8 @@ const DashboardLayout = ({ children, title }) => {
           { icon: FaHome, label: 'Dashboard', path: '/admin/dashboard' },
           { icon: FaBuilding, label: 'Client Requests', path: '/admin/requests' },
           { icon: FaUsers, label: 'Clients', path: '/admin/clients' },
-          { icon: FaChartBar, label: 'Analytics', path: '/admin/analytics' }
+          { icon: FaChartBar, label: 'Analytics', path: '/admin/analytics' },
+          { icon: FaUserShield, label: 'Admin Management', path: '/admin/management' }
         ];
       case 'CLIENT':
         return [

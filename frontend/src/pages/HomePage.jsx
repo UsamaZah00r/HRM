@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -5,7 +6,7 @@ import {
   FaBriefcase, FaArrowRight, FaPlayCircle, FaUserTie, FaBuilding, FaChartLine,
   FaUserCircle, FaCheck, FaBolt, FaMobileAlt, FaUsers,
   FaPhone, FaEnvelope, FaMapMarkerAlt, FaFacebook, FaTwitter, FaLinkedin, FaInstagram,
-  FaTimes
+  FaTimes, FaEye, FaEyeSlash
 } from 'react-icons/fa'
 
 function HomePage() {
@@ -20,6 +21,22 @@ function HomePage() {
   const [registerActiveTab, setRegisterActiveTab] = useState('candidate')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  
+  // FIXED: Company registration form matching BACKEND expectations (camelCase)
+  const [companyRegisterForm, setCompanyRegisterForm] = useState({
+    companyName: '',          // ✅ Backend expects camelCase
+    companyEmail: '',         // ✅ Backend expects camelCase
+    companyPhone: '',         // ✅ Backend expects camelCase
+    companyWebsite: '',       // ✅ Optional
+    industryType: '',         // ✅ 
+    companySize: '',          // ✅
+    hrFullName: '',           // ✅ 
+    hrEmail: '',              // ✅ 
+    hrPassword: '',           // ✅ Backend expects hrPassword (not password)
+    hrPhone: ''               // ✅ Optional
+  })
+  
   const heroRef = useRef(null)
 
   const [loginFormData, setLoginFormData] = useState({
@@ -27,10 +44,12 @@ function HomePage() {
     password: ''
   })
 
-  const [registerFormData, setRegisterFormData] = useState({
-    name: '',
+  const [candidateRegisterForm, setCandidateRegisterForm] = useState({
+    firstName: '',
+    lastName: '',
     email: '',
-    password: ''
+    password: '',
+    phone: ''
   })
 
   // Redirect if already authenticated
@@ -98,6 +117,7 @@ function HomePage() {
       
       if (result.success) {
         setShowLoginModal(false)
+        setLoginFormData({ email: '', password: '' })
         // Navigation will be handled by useEffect
       } else {
         setError(result.error || 'Login failed')
@@ -109,27 +129,97 @@ function HomePage() {
     }
   }
 
-  const handleRegisterSubmit = async (e) => {
+  const handleCandidateRegister = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError('')
     
     try {
-      const result = await register(registerFormData, registerActiveTab)
+      const result = await register({
+        firstName: candidateRegisterForm.firstName,
+        lastName: candidateRegisterForm.lastName,
+        email: candidateRegisterForm.email,
+        password: candidateRegisterForm.password,
+        phone: candidateRegisterForm.phone
+      }, 'candidate')
       
       if (result.success) {
         setShowRegisterModal(false)
+        setCandidateRegisterForm({
+          firstName: '',
+          lastName: '',
+          email: '',
+          password: '',
+          phone: ''
+        })
+        alert('Registration successful! You have been logged in.')
         // Navigation will be handled by useEffect
       } else {
+        setError(result.error || 'Registration failed')
+      }
+    } catch (err) {
+      setError('An error occurred during registration')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // FIXED: Company registration with debugging
+  const handleCompanyRegister = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    
+    console.log('🏢 COMPANY REGISTRATION - Starting registration...')
+    console.log('🏢 Form data:', companyRegisterForm)
+    
+    try {
+      // Prepare data with debugging
+      const registrationData = {
+        companyName: companyRegisterForm.companyName.trim(),
+        companyEmail: companyRegisterForm.companyEmail.trim(),
+        companyPhone: companyRegisterForm.companyPhone.trim(),
+        companyWebsite: companyRegisterForm.companyWebsite.trim() || '',
+        industryType: companyRegisterForm.industryType.trim(),
+        companySize: companyRegisterForm.companySize,
+        hrFullName: companyRegisterForm.hrFullName.trim(),
+        hrEmail: companyRegisterForm.hrEmail.trim(),
+        hrPassword: companyRegisterForm.hrPassword,
+        hrPhone: companyRegisterForm.hrPhone.trim() || ''
+      }
+      
+      console.log('🏢 Sending data to backend:', registrationData)
+      
+      const result = await register(registrationData, 'company')
+      
+      console.log('🏢 Registration result:', result)
+      
+      if (result.success) {
+        setShowRegisterModal(false)
+        setCompanyRegisterForm({
+          companyName: '',
+          companyEmail: '',
+          companyPhone: '',
+          companyWebsite: '',
+          industryType: '',
+          companySize: '',
+          hrFullName: '',
+          hrEmail: '',
+          hrPassword: '',
+          hrPhone: ''
+        })
+        alert('Company registration submitted! Admin approval is required. You will be contacted via email once approved.')
+      } else {
         if (result.requiresApproval) {
-          alert('Company registration submitted! Admin approval is required. You will be contacted once approved.')
           setShowRegisterModal(false)
+          alert('Company registration submitted! Admin approval is required. You will be contacted via email once approved.')
         } else {
           setError(result.error || 'Registration failed')
         }
       }
     } catch (err) {
-      setError('An error occurred during registration')
+      console.error('🏢 Registration error:', err)
+      setError(err.message || 'An error occurred during registration')
     } finally {
       setLoading(false)
     }
@@ -175,6 +265,26 @@ function HomePage() {
     { icon: FaUsers, title: 'Secure & Reliable', description: 'Enterprise-grade security with data encryption and privacy protection for all users.' },
     { icon: FaMobileAlt, title: 'Fully Responsive', description: 'Access your dashboard from any device - desktop, tablet, or mobile. Work from anywhere.' },
     { icon: FaChartLine, title: 'Real-time Analytics', description: 'Track applications, monitor performance, and make data-driven hiring decisions.' }
+  ]
+
+  // Industry type options
+  const industryTypes = [
+    'Technology',
+    'Healthcare',
+    'Finance',
+    'Education',
+    'Manufacturing',
+    'Retail',
+    'Construction',
+    'Transportation',
+    'Hospitality',
+    'Consulting',
+    'Real Estate',
+    'Marketing',
+    'Entertainment',
+    'Energy',
+    'Telecommunications',
+    'Other'
   ]
 
   return (
@@ -300,7 +410,10 @@ function HomePage() {
                       </li>
                     ))}
                   </ul>
-                  <button onClick={() => setShowRegisterModal(true)} className="flex items-center gap-2 text-indigo-600 font-semibold hover:gap-4 transition-all">
+                  <button onClick={() => { 
+                    setShowRegisterModal(true); 
+                    setRegisterActiveTab(feature.title.includes('Candidate') ? 'candidate' : 'company');
+                  }} className="flex items-center gap-2 text-indigo-600 font-semibold hover:gap-4 transition-all">
                     {feature.linkText}
                     <FaArrowRight />
                   </button>
@@ -469,49 +582,298 @@ function HomePage() {
             <div className="mt-6 p-4 bg-slate-50 rounded-lg">
               <h4 className="font-semibold text-slate-900 mb-2">Demo Credentials:</h4>
               <div className="text-sm text-slate-600 space-y-1">
-                <div><strong>Admin:</strong> admin@maazinformatics.com / admin123</div>
-                <div><strong>Client:</strong> admin@globalmarketing.com / client123</div>
-                <div><strong>Candidate:</strong> john.doe@email.com / candidate123</div>
+                <div><strong>Admin:</strong> admin@maazinformatics.com / Admin@123</div>
+                <div><strong>Tip:</strong> Use real credentials for company login</div>
+                <div><strong>Tip:</strong> Register as candidate for instant access</div>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Register Modal */}
+      {/* Register Modal - FULL SCREEN VERSION */}
       {showRegisterModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowRegisterModal(false)}>
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease] relative" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setShowRegisterModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors">
-              <FaTimes className="text-2xl" />
-            </button>
-            <h2 className="text-3xl font-bold mb-6 text-slate-900">Create Your Account</h2>
-            <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg">
-              <button onClick={() => setRegisterActiveTab('candidate')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Candidate</button>
-              <button onClick={() => setRegisterActiveTab('company')} className={`flex-1 py-2 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>Company</button>
-            </div>
-            {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <input type="text" name="name" placeholder={registerActiveTab === 'candidate' ? 'Full Name' : 'Company Name'} value={registerFormData.name} onChange={(e) => setRegisterFormData({...registerFormData, name: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <input type="email" name="email" placeholder="Email Address" value={registerFormData.email} onChange={(e) => setRegisterFormData({...registerFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <input type="password" name="password" placeholder="Password" value={registerFormData.password} onChange={(e) => setRegisterFormData({...registerFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50">
-                {loading ? 'Creating Account...' : 'Register'}
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto" onClick={() => setShowRegisterModal(false)}>
+          <div className="min-h-screen flex items-start justify-center p-4 py-8">
+            <div className="bg-white rounded-2xl shadow-2xl animate-[modalSlideIn_0.3s_ease] relative w-full max-w-4xl my-8" onClick={(e) => e.stopPropagation()}>
+              <button onClick={() => setShowRegisterModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors z-10">
+                <FaTimes className="text-2xl" />
               </button>
-            </form>
-            <p className="text-center mt-6 text-slate-600">Already have an account? <button onClick={() => { setShowRegisterModal(false); setShowLoginModal(true); setError('') }} className="text-indigo-600 font-semibold hover:underline">Login here</button></p>
-            
-            {registerActiveTab === 'company' && (
-              <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-sm text-yellow-800">
-                  <strong>Note:</strong> Company registrations require admin approval. You'll be contacted once your request is reviewed.
+              
+              <div className="p-6 md:p-8">
+                <h2 className="text-3xl font-bold mb-6 text-slate-900 text-center">Create Your Account</h2>
+                
+                <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg max-w-md mx-auto">
+                  <button onClick={() => { 
+                    setRegisterActiveTab('candidate'); 
+                    setError(''); 
+                  }} className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>
+                    Candidate
+                  </button>
+                  <button onClick={() => { 
+                    setRegisterActiveTab('company'); 
+                    setError(''); 
+                  }} className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>
+                    Company
+                  </button>
+                </div>
+                
+                {error && (
+                  <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-600">
+                    <strong>Error:</strong> {error}
+                  </div>
+                )}
+                
+                {registerActiveTab === 'candidate' ? (
+                  <div className="max-w-md mx-auto">
+                    <form onSubmit={handleCandidateRegister} className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">First Name *</label>
+                          <input type="text" name="firstName" placeholder="First Name" value={candidateRegisterForm.firstName} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, firstName: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-slate-700 mb-1">Last Name *</label>
+                          <input type="text" name="lastName" placeholder="Last Name" value={candidateRegisterForm.lastName} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, lastName: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Email Address *</label>
+                        <input type="email" name="email" placeholder="Email Address" value={candidateRegisterForm.email} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Password *</label>
+                        <div className="relative">
+                          <input type={showPassword ? "text" : "password"} name="password" placeholder="Password (min. 6 characters)" value={candidateRegisterForm.password} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, password: e.target.value})} required minLength="6" className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                          <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                            {showPassword ? <FaEyeSlash /> : <FaEye />}
+                          </button>
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number (optional)</label>
+                        <input type="tel" name="phone" placeholder="Phone Number" value={candidateRegisterForm.phone} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, phone: e.target.value})} className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                      </div>
+                      
+                      <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50 mt-6">
+                        {loading ? 'Creating Account...' : 'Register as Candidate'}
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <div className="max-w-3xl mx-auto">
+                    <form onSubmit={handleCompanyRegister} className="space-y-6">
+                      {/* Company Information Section */}
+                      <div className="bg-slate-50 p-6 rounded-xl">
+                        <h4 className="font-semibold text-slate-900 text-xl mb-4 flex items-center gap-2">
+                          <FaBuilding className="text-indigo-600" />
+                          Company Information
+                        </h4>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Company Name *</label>
+                            <input 
+                              type="text" 
+                              name="companyName" 
+                              placeholder="Company Name" 
+                              value={companyRegisterForm.companyName} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, companyName: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Company Email *</label>
+                            <input 
+                              type="email" 
+                              name="companyEmail" 
+                              placeholder="Company Email" 
+                              value={companyRegisterForm.companyEmail} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, companyEmail: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Company Phone *</label>
+                            <input 
+                              type="tel" 
+                              name="companyPhone" 
+                              placeholder="Company Phone" 
+                              value={companyRegisterForm.companyPhone} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, companyPhone: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Company Website (optional)</label>
+                            <input 
+                              type="url" 
+                              name="companyWebsite" 
+                              placeholder="https://example.com" 
+                              value={companyRegisterForm.companyWebsite} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, companyWebsite: e.target.value})} 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Industry Type *</label>
+                            <select 
+                              name="industryType" 
+                              value={companyRegisterForm.industryType} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, industryType: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+                            >
+                              <option value="">Select Industry</option>
+                              {industryTypes.map((industry) => (
+                                <option key={industry} value={industry}>{industry}</option>
+                              ))}
+                            </select>
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Company Size *</label>
+                            <select 
+                              name="companySize" 
+                              value={companyRegisterForm.companySize} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, companySize: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors"
+                            >
+                              <option value="">Select Company Size</option>
+                              <option value="1-10">1-10 employees</option>
+                              <option value="11-50">11-50 employees</option>
+                              <option value="51-200">51-200 employees</option>
+                              <option value="201-500">201-500 employees</option>
+                              <option value="501-1000">501-1000 employees</option>
+                              <option value="1000+">1000+ employees</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* HR Contact Information Section */}
+                      <div className="bg-slate-50 p-6 rounded-xl">
+                        <h4 className="font-semibold text-slate-900 text-xl mb-4 flex items-center gap-2">
+                          <FaUserTie className="text-indigo-600" />
+                          HR Contact Information
+                        </h4>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">HR Full Name *</label>
+                            <input 
+                              type="text" 
+                              name="hrFullName" 
+                              placeholder="HR Full Name" 
+                              value={companyRegisterForm.hrFullName} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, hrFullName: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">HR Email *</label>
+                            <input 
+                              type="email" 
+                              name="hrEmail" 
+                              placeholder="HR Email" 
+                              value={companyRegisterForm.hrEmail} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, hrEmail: e.target.value})} 
+                              required 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">HR Password *</label>
+                            <div className="relative">
+                              <input 
+                                type={showPassword ? "text" : "password"} 
+                                name="hrPassword" 
+                                placeholder="HR Password (min. 6 characters)" 
+                                value={companyRegisterForm.hrPassword} 
+                                onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, hrPassword: e.target.value})} 
+                                required 
+                                minLength="6"
+                                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                              />
+                              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                                {showPassword ? <FaEyeSlash /> : <FaEye />}
+                              </button>
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">HR Phone (optional)</label>
+                            <input 
+                              type="tel" 
+                              name="hrPhone" 
+                              placeholder="HR Phone" 
+                              value={companyRegisterForm.hrPhone} 
+                              onChange={(e) => setCompanyRegisterForm({...companyRegisterForm, hrPhone: e.target.value})} 
+                              className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col sm:flex-row gap-4 mt-6">
+                        <button 
+                          type="submit" 
+                          disabled={loading} 
+                          className="flex-1 px-8 py-4 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                        >
+                          {loading ? 'Submitting Request...' : 'Register Company'}
+                          <FaArrowRight />
+                        </button>
+                        
+                        <button 
+                          type="button"
+                          onClick={() => setShowRegisterModal(false)}
+                          className="px-8 py-4 rounded-lg font-semibold text-slate-700 border-2 border-slate-300 hover:border-slate-400 transition-all"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                    
+                    <div className="mt-8 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                      <p className="text-sm text-yellow-800">
+                        <strong>Note:</strong> Company registrations require admin approval. 
+                        You'll be contacted via email once your request is reviewed. 
+                        This process typically takes 1-2 business days.
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                <p className="text-center mt-8 text-slate-600">
+                  Already have an account? 
+                  <button 
+                    onClick={() => { 
+                      setShowRegisterModal(false); 
+                      setShowLoginModal(true); 
+                      setError('') 
+                    }} 
+                    className="text-indigo-600 font-semibold hover:underline ml-1"
+                  >
+                    Login here
+                  </button>
                 </p>
               </div>
-            )}
+            </div>
           </div>
         </div>
       )}
