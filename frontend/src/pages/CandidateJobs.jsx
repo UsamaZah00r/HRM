@@ -8,12 +8,14 @@ import {
   FaBuilding, FaBookmark, FaEye, FaHeart, FaRegHeart, FaTimes,
   FaChevronDown, FaChevronUp, FaSlidersH, FaCheck
 } from 'react-icons/fa';
-import { getJobs, mockData } from '../data/mockData';
+import { candidateAPI } from '../services/api'; // Import the API
 
 const CandidateJobs = () => {
   const { user } = useAuth();
   const { success, error } = useNotification();
   const navigate = useNavigate();
+  
+  // State management
   const [jobs, setJobs] = useState([]);
   const [filteredJobs, setFilteredJobs] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -42,114 +44,144 @@ const CandidateJobs = () => {
     posted: false,
     workMode: false
   });
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState([]);
+  const [locations, setLocations] = useState([]);
 
+  // Fetch jobs from API
   useEffect(() => {
-    // Load all jobs
-    const allJobs = getJobs();
-    
-    // Enhance jobs with additional data
-    const enhancedJobs = allJobs.map(job => {
-      const category = mockData.job_categories.find(cat => cat.id === job.category_id);
-      const location = mockData.locations.find(loc => loc.id === job.location_id);
-      const client = mockData.clients.find(client => client.id === job.client_id);
+    const fetchJobs = async () => {
+      try {
+        setLoading(true);
+        const response = await candidateAPI.getJobs({
+          page: currentPage,
+          limit: jobsPerPage,
+          search: searchTerm,
+          // Add other filter parameters as needed
+        });
+        
+        if (response.success) {
+          setJobs(response.data);
+          setFilteredJobs(response.data);
+          
+          // Extract unique categories and locations for filters
+          const uniqueCategories = [...new Set(response.data.map(job => 
+            job.categories?.[0] || job.category_name || 'General'
+          ))];
+          const uniqueLocations = [...new Set(response.data.map(job => 
+            job.location || job.location_name || 'Remote'
+          ))];
+          
+          setCategories(uniqueCategories);
+          setLocations(uniqueLocations);
+        }
+      } catch (err) {
+        error('Failed to load jobs. Please try again.');
+        console.error('Error fetching jobs:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJobs();
+  }, [currentPage, searchTerm, error]);
+
+  // Fetch saved jobs for current user
+  useEffect(() => {
+    const fetchSavedJobs = async () => {
+      if (!user?.id) return;
       
-      return {
-        ...job,
-        category_name: category?.name || 'General',
-        location_name: location ? `${location.city}, ${location.state}` : 'Remote',
-        company_name: client?.company_name || 'Company'
-      };
-    });
-    
-    setJobs(enhancedJobs);
-    setFilteredJobs(enhancedJobs);
-  }, []);
+      try {
+        // You'll need to create this API endpoint
+        // const response = await candidateAPI.getSavedJobs(user.id);
+        // if (response.success) {
+        //   setSavedJobs(new Set(response.data.map(job => job.id)));
+        // }
+        
+        // For now, using localStorage as fallback
+        const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]');
+        setSavedJobs(new Set(saved));
+      } catch (err) {
+        console.error('Error fetching saved jobs:', err);
+      }
+    };
 
+    fetchSavedJobs();
+  }, [user]);
+
+  // Apply filters locally (or you can send them to API)
   useEffect(() => {
-    // Apply filters and search
-    let filtered = jobs;
+    if (!jobs.length) return;
 
-    // Search filter
+    let filtered = [...jobs];
+
+    // Apply search filter
     if (searchTerm) {
       filtered = filtered.filter(job =>
-        job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        job.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        job.company_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        job.requirements.toLowerCase().includes(searchTerm.toLowerCase())
+        job.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.job_title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.company_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        job.requirements?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
-    // Category filter
+    // Apply other filters
     if (filters.categories.length > 0) {
-      filtered = filtered.filter(job => filters.categories.includes(job.category_name));
+      filtered = filtered.filter(job => 
+        filters.categories.includes(job.category_name || job.categories?.[0])
+      );
     }
 
-    // Location filter
     if (filters.locations.length > 0) {
       filtered = filtered.filter(job => 
-        filters.locations.some(location => job.location_name.includes(location))
-      );
-    }
-
-    // Job type filter
-    if (filters.jobTypes.length > 0) {
-      filtered = filtered.filter(job => filters.jobTypes.includes(job.job_type));
-    }
-
-    // Salary range filter
-    if (filters.salaryRanges.length > 0) {
-      filtered = filtered.filter(job => {
-        return filters.salaryRanges.some(range => {
-          const [min, max] = range.split('-').map(Number);
-          return job.salary_min >= min && (max === 999999 ? true : job.salary_max <= max);
-        });
-      });
-    }
-
-    // Experience level filter
-    if (filters.experienceLevels.length > 0) {
-      filtered = filtered.filter(job => 
-        filters.experienceLevels.some(level => 
-          job.requirements.toLowerCase().includes(level.toLowerCase())
+        filters.locations.some(location => 
+          (job.location || job.location_name || '').includes(location)
         )
       );
     }
 
-    // Posted within filter
-    if (filters.postedWithin.length > 0) {
-      filtered = filtered.filter(job => {
-        return filters.postedWithin.some(period => {
-          const days = parseInt(period);
-          const cutoffDate = new Date();
-          cutoffDate.setDate(cutoffDate.getDate() - days);
-          return new Date(job.posted_at) >= cutoffDate;
-        });
-      });
+    if (filters.jobTypes.length > 0) {
+      filtered = filtered.filter(job => 
+        filters.jobTypes.includes(job.job_type)
+      );
     }
 
-    // Work mode filter
-    if (filters.workModes.length > 0) {
-      // For demo purposes, we'll randomly assign work modes to jobs
-      filtered = filtered.filter((job, index) => {
-        const workModes = ['Remote', 'On-site', 'Hybrid'];
-        const jobWorkMode = workModes[index % 3];
-        return filters.workModes.includes(jobWorkMode);
+    if (filters.salaryRanges.length > 0) {
+      filtered = filtered.filter(job => {
+        const salary = job.salary_min || job.salary;
+        return filters.salaryRanges.some(range => {
+          const [min, max] = range.split('-').map(Number);
+          return salary >= min && (max === 999999 ? true : salary <= max);
+        });
       });
     }
 
     setFilteredJobs(filtered);
   }, [searchTerm, filters, jobs]);
 
-  const toggleSaveJob = (jobId) => {
-    setSavedJobs(prev => {
-      const newSaved = new Set(prev);
+  const toggleSaveJob = async (jobId) => {
+    try {
+      const newSaved = new Set(savedJobs);
+      
       if (newSaved.has(jobId)) {
+        // Remove from saved
         newSaved.delete(jobId);
+        // await candidateAPI.unsaveJob(jobId);
       } else {
+        // Add to saved
         newSaved.add(jobId);
+        // await candidateAPI.saveJob(jobId);
       }
-      return newSaved;
-    });
+      
+      setSavedJobs(newSaved);
+      localStorage.setItem('savedJobs', JSON.stringify([...newSaved]));
+      
+      success(savedJobs.has(jobId) ? 'Removed from saved jobs' : 'Added to saved jobs');
+    } catch (err) {
+      error('Failed to update saved jobs');
+      console.error('Error saving job:', err);
+    }
   };
 
   const handleViewDetails = (jobId) => {
@@ -200,6 +232,7 @@ const CandidateJobs = () => {
       case 'part-time': return 'bg-blue-100 text-blue-800';
       case 'contract': return 'bg-purple-100 text-purple-800';
       case 'internship': return 'bg-yellow-100 text-yellow-800';
+      case 'remote': return 'bg-cyan-100 text-cyan-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
@@ -207,8 +240,9 @@ const CandidateJobs = () => {
   const handleApplyJob = async (jobId) => {
     try {
       // Check if already applied
-      const existingApplication = mockData.job_applications.find(app => 
-        app.job_id === jobId && app.candidate_id === user.id
+      const applicationsResponse = await candidateAPI.getApplications();
+      const existingApplication = applicationsResponse.data?.find(app => 
+        app.job_id === jobId
       );
       
       if (existingApplication) {
@@ -216,26 +250,18 @@ const CandidateJobs = () => {
         return;
       }
 
-      // Create new application
-      const newApplication = {
-        id: Date.now(),
-        job_id: jobId,
-        candidate_id: user.id,
-        status: 'applied',
-        cover_letter: '',
-        applied_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-
-      // Add to mock data
-      mockData.job_applications.push(newApplication);
+      // Apply for the job
+      const response = await candidateAPI.applyForJob(jobId);
       
-      success('Application submitted successfully!');
-      
-      // Navigate to applications page
-      navigate('/candidate/applications');
+      if (response.success) {
+        success('Application submitted successfully!');
+        // Refresh jobs or update UI
+      } else {
+        error(response.message || 'Failed to submit application');
+      }
     } catch (err) {
       error('Failed to submit application. Please try again.');
+      console.error('Error applying for job:', err);
     }
   };
 
@@ -250,8 +276,12 @@ const CandidateJobs = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const categories = [...new Set(jobs.map(job => job.category_name))];
-  const locations = [...new Set(jobs.map(job => job.location_name))];
+  const formatSalary = (min, max) => {
+    if (!min && !max) return 'Not specified';
+    if (min && max) return `$${min.toLocaleString()} - $${max.toLocaleString()}`;
+    if (min) return `From $${min.toLocaleString()}`;
+    if (max) return `Up to $${max.toLocaleString()}`;
+  };
 
   const renderFilterSidebar = () => (
     <div className={`fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-xl transform transition-transform duration-300 ease-in-out ${
@@ -349,7 +379,7 @@ const CandidateJobs = () => {
             </button>
             {expandedSections.jobType && (
               <div className="space-y-2">
-                {['full-time', 'part-time', 'contract', 'internship'].map(type => (
+                {['full-time', 'part-time', 'contract', 'internship', 'remote'].map(type => (
                   <label key={type} className="flex items-center">
                     <input
                       type="checkbox"
@@ -461,37 +491,21 @@ const CandidateJobs = () => {
               </div>
             )}
           </div>
-
-          {/* Work Mode Filter */}
-          <div>
-            <button
-              onClick={() => toggleFilterSection('workMode')}
-              className="flex items-center justify-between w-full text-left font-medium text-slate-900 mb-3"
-            >
-              Work Mode
-              {expandedSections.workMode ? <FaChevronUp /> : <FaChevronDown />}
-            </button>
-            {expandedSections.workMode && (
-              <div className="space-y-2">
-                {['Remote', 'On-site', 'Hybrid'].map(mode => (
-                  <label key={mode} className="flex items-center">
-                    <input
-                      type="checkbox"
-                      value={mode}
-                      checked={filters.workModes.includes(mode)}
-                      onChange={(e) => handleFilterChange('workModes', mode, e.target.checked)}
-                      className="mr-2 text-indigo-600 rounded focus:ring-indigo-500"
-                    />
-                    <span className="text-sm text-slate-700">{mode}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </div>
   );
+
+  // Loading state
+  if (loading && !jobs.length) {
+    return (
+      <DashboardLayout title="Browse Jobs">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout title="Browse Jobs">
@@ -544,11 +558,15 @@ const CandidateJobs = () => {
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-slate-600">Sort by:</span>
-                  <select className="px-3 py-1 border border-slate-200 rounded text-sm focus:border-indigo-500 focus:outline-none">
-                    <option>Most Recent</option>
-                    <option>Salary: High to Low</option>
-                    <option>Salary: Low to High</option>
-                    <option>Company Name</option>
+                  <select 
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="px-3 py-1 border border-slate-200 rounded text-sm focus:border-indigo-500 focus:outline-none"
+                  >
+                    <option value="recent">Most Recent</option>
+                    <option value="salary_high">Salary: High to Low</option>
+                    <option value="salary_low">Salary: Low to High</option>
+                    <option value="company">Company Name</option>
                   </select>
                 </div>
               </div>
@@ -601,53 +619,6 @@ const CandidateJobs = () => {
                         </button>
                       </span>
                     ))}
-                    {filters.salaryRanges.map(range => (
-                      <span key={range} className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm">
-                        {range === '0-50000' ? 'Under $50K' : 
-                         range === '50000-80000' ? '$50K-$80K' :
-                         range === '80000-120000' ? '$80K-$120K' :
-                         range === '120000-150000' ? '$120K-$150K' : 'Above $150K'}
-                        <button
-                          onClick={() => handleFilterChange('salaryRanges', range, false)}
-                          className="ml-1 hover:text-purple-600"
-                        >
-                          <FaTimes className="text-xs" />
-                        </button>
-                      </span>
-                    ))}
-                    {filters.experienceLevels.map(level => (
-                      <span key={level} className="inline-flex items-center gap-1 px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                        {level}
-                        <button
-                          onClick={() => handleFilterChange('experienceLevels', level, false)}
-                          className="ml-1 hover:text-yellow-600"
-                        >
-                          <FaTimes className="text-xs" />
-                        </button>
-                      </span>
-                    ))}
-                    {filters.postedWithin.map(period => (
-                      <span key={period} className="inline-flex items-center gap-1 px-3 py-1 bg-pink-100 text-pink-800 rounded-full text-sm">
-                        Last {period} day{period !== '1' ? 's' : ''}
-                        <button
-                          onClick={() => handleFilterChange('postedWithin', period, false)}
-                          className="ml-1 hover:text-pink-600"
-                        >
-                          <FaTimes className="text-xs" />
-                        </button>
-                      </span>
-                    ))}
-                    {filters.workModes.map(mode => (
-                      <span key={mode} className="inline-flex items-center gap-1 px-3 py-1 bg-cyan-100 text-cyan-800 rounded-full text-sm">
-                        {mode}
-                        <button
-                          onClick={() => handleFilterChange('workModes', mode, false)}
-                          className="ml-1 hover:text-cyan-600"
-                        >
-                          <FaTimes className="text-xs" />
-                        </button>
-                      </span>
-                    ))}
                   </div>
                 </div>
               )}
@@ -656,94 +627,100 @@ const CandidateJobs = () => {
             {/* Jobs List */}
             <div className="space-y-4">
               {currentJobs.map((job) => {
-                const hasApplied = mockData.job_applications.some(app => 
-                  app.job_id === job.id && app.candidate_id === user?.id
-                );
+                const hasApplied = false; // You would fetch this from API
                 
                 return (
-                <div key={job.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-start gap-4">
-                        {/* Company Logo Placeholder */}
-                        <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold flex-shrink-0">
-                          {job.company_name[0]}
-                        </div>
-
-                        <div className="flex-1">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h3 className="text-xl font-semibold text-slate-900 mb-1">{job.title}</h3>
-                              <p className="text-slate-600 mb-2">{job.company_name}</p>
-                            </div>
-                            <button
-                              onClick={() => toggleSaveJob(job.id)}
-                              className="p-2 text-slate-400 hover:text-red-500 transition-colors"
-                            >
-                              {savedJobs.has(job.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
-                            </button>
+                  <div key={job.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-start gap-4">
+                          {/* Company Logo Placeholder */}
+                          <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold flex-shrink-0">
+                            {job.company_name?.[0] || 'C'}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-4 mb-3">
-                            <div className="flex items-center gap-1 text-sm text-slate-500">
-                              <FaMapMarkerAlt />
-                              {job.location_name}
+                          <div className="flex-1">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h3 className="text-xl font-semibold text-slate-900 mb-1">
+                                  {job.job_title || job.title}
+                                </h3>
+                                <p className="text-slate-600 mb-2">
+                                  {job.company_name || 'Company'}
+                                </p>
+                              </div>
+                              <button
+                                onClick={() => toggleSaveJob(job.id)}
+                                className="p-2 text-slate-400 hover:text-red-500 transition-colors"
+                              >
+                                {savedJobs.has(job.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
+                              </button>
                             </div>
-                            <div className="flex items-center gap-1 text-sm text-slate-500">
-                              <FaClock />
-                              {new Date(job.posted_at).toLocaleDateString()}
-                            </div>
-                            <div className="flex items-center gap-1 text-sm text-slate-500">
-                              <FaDollarSign />
-                              ${job.salary_min?.toLocaleString()} - ${job.salary_max?.toLocaleString()}
-                            </div>
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getJobTypeColor(job.job_type)}`}>
-                              {job.job_type.replace('-', ' ').toUpperCase()}
-                            </span>
-                          </div>
 
-                          <p className="text-slate-600 mb-4 line-clamp-2">{job.description}</p>
-
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded text-sm">
-                                {job.category_name}
+                            <div className="flex flex-wrap items-center gap-4 mb-3">
+                              <div className="flex items-center gap-1 text-sm text-slate-500">
+                                <FaMapMarkerAlt />
+                                {job.location || job.location_name || 'Remote'}
+                              </div>
+                              <div className="flex items-center gap-1 text-sm text-slate-500">
+                                <FaClock />
+                                {new Date(job.created_at || job.posted_at).toLocaleDateString()}
+                              </div>
+                              <div className="flex items-center gap-1 text-sm text-slate-500">
+                                <FaDollarSign />
+                                {formatSalary(job.salary_min, job.salary_max)}
+                              </div>
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getJobTypeColor(job.job_type)}`}>
+                                {job.job_type?.replace('-', ' ').toUpperCase() || 'FULL-TIME'}
                               </span>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <button 
-                                onClick={() => handleViewDetails(job.id)}
-                                className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 transition-colors"
-                              >
-                                <FaEye />
-                                View Details
-                              </button>
-                              {hasApplied ? (
-                                <span className="flex items-center gap-2 px-6 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
-                                  <FaCheck />
-                                  Applied
-                                </span>
-                              ) : (
-                                <button
-                                  onClick={() => handleApplyJob(job.id)}
-                                  className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+
+                            <p className="text-slate-600 mb-4 line-clamp-2">
+                              {job.job_description || job.description || 'No description available'}
+                            </p>
+
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {(job.categories || [job.category_name]).filter(Boolean).map((category, index) => (
+                                  <span key={index} className="px-2 py-1 bg-slate-100 text-slate-700 rounded text-sm">
+                                    {category}
+                                  </span>
+                                ))}
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <button 
+                                  onClick={() => handleViewDetails(job.id)}
+                                  className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 transition-colors"
                                 >
-                                  Apply Now
+                                  <FaEye />
+                                  View Details
                                 </button>
-                              )}
+                                {hasApplied ? (
+                                  <span className="flex items-center gap-2 px-6 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
+                                    <FaCheck />
+                                    Applied
+                                  </span>
+                                ) : (
+                                  <button
+                                    onClick={() => handleApplyJob(job.id)}
+                                    className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                                  >
+                                    Apply Now
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
+                );
               })}
             </div>
 
             {/* No Results */}
-            {currentJobs.length === 0 && filteredJobs.length === 0 && (
+            {!loading && currentJobs.length === 0 && filteredJobs.length === 0 && (
               <div className="text-center py-12">
                 <FaSearch className="text-4xl text-slate-300 mx-auto mb-4" />
                 <h3 className="text-lg font-semibold text-slate-900 mb-2">No jobs found</h3>
@@ -758,7 +735,7 @@ const CandidateJobs = () => {
             )}
 
             {/* Pagination */}
-            {filteredJobs.length > 0 && totalPages > 1 && (
+            {!loading && filteredJobs.length > 0 && totalPages > 1 && (
               <div className="flex items-center justify-center gap-2">
                 <button 
                   onClick={() => handlePageChange(currentPage - 1)}

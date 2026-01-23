@@ -1,348 +1,416 @@
 // Validation utility functions
 import { useState, useCallback } from 'react';
+import * as yup from 'yup';
 
-export const validateField = (fieldName, value, rules, formData = {}) => {
-  if (!rules || rules.length === 0) return null;
+// frontend/src/utils/validation.js - Complete fixed version
 
-  for (const rule of rules) {
-    const error = validateRule(value, rule, formData);
-    if (error) return error;
-  }
+// Import yup only if you've installed it, otherwise we'll use our own validation
 
-  return null;
-};
+try {
+  yup = require('yup');
+} catch (error) {
+  console.warn('Yup not installed, using custom validation');
+}
 
-export const validateForm = (data, schema) => {
+// Job validation schema using yup (if available)
+export const jobValidationSchemaYup = yup ? yup.object().shape({
+  job_title: yup.string().required('Job title is required'),
+  job_description: yup.string().required('Job description is required'),
+  job_type: yup.string().required('Job type is required'),
+  employment_mode: yup.string().required('Employment mode is required'),
+  experience_required: yup.string().required('Experience is required'),
+  education_required: yup.string().required('Education is required'),
+  salary_min: yup
+    .number()
+    .typeError('Salary must be a number')
+    .required('Minimum salary is required')
+    .min(0, 'Salary cannot be negative'),
+  salary_max: yup
+    .number()
+    .typeError('Salary must be a number')
+    .required('Maximum salary is required')
+    .min(yup.ref('salary_min'), 'Maximum salary must be greater than minimum salary'),
+  vacancies: yup
+    .number()
+    .typeError('Vacancies must be a number')
+    .required('Vacancies is required')
+    .min(1, 'Must have at least 1 vacancy'),
+  expiry_date: yup
+    .date()
+    .nullable()
+    .min(new Date(), 'Expiry date must be in the future'),
+  job_status: yup.string().required('Job status is required')
+}) : null;
+
+// ==============================================
+// CUSTOM VALIDATION (doesn't require yup)
+// ==============================================
+
+// Custom validation function
+export const validateForm = (formData, schema) => {
   const errors = {};
-
+  
+  // If schema is not provided, return empty errors
+  if (!schema || Object.keys(schema).length === 0) {
+    console.warn('No validation schema provided');
+    return errors;
+  }
+  
   Object.keys(schema).forEach(fieldName => {
-    const value = data[fieldName];
     const rules = schema[fieldName];
-    const error = validateField(fieldName, value, rules, data);
     
-    if (error) {
-      errors[fieldName] = error;
+    // Skip if rules is not defined
+    if (!rules) {
+      console.warn(`No validation rules for field: ${fieldName}`);
+      return;
+    }
+    
+    const value = formData[fieldName];
+    
+    // Check required field
+    if (rules.required && (value === '' || value === null || value === undefined)) {
+      errors[fieldName] = rules.message || `${fieldName} is required`;
+      return;
+    }
+    
+    // Only run other validations if value is not empty
+    if (value === '' || value === null || value === undefined) {
+      return;
+    }
+    
+    // Check custom validation
+    if (rules.validate) {
+      const error = rules.validate(value, formData);
+      if (error) {
+        errors[fieldName] = error;
+      }
+    }
+    
+    // Check minLength
+    if (rules.minLength && typeof value === 'string' && value.length < rules.minLength) {
+      errors[fieldName] = rules.minLengthMessage || `Must be at least ${rules.minLength} characters`;
+    }
+    
+    // Check maxLength
+    if (rules.maxLength && typeof value === 'string' && value.length > rules.maxLength) {
+      errors[fieldName] = rules.maxLengthMessage || `Must be no more than ${rules.maxLength} characters`;
+    }
+    
+    // Check min value
+    if (rules.min && !isNaN(Number(value)) && Number(value) < rules.min) {
+      errors[fieldName] = rules.minMessage || `Must be at least ${rules.min}`;
+    }
+    
+    // Check max value
+    if (rules.max && !isNaN(Number(value)) && Number(value) > rules.max) {
+      errors[fieldName] = rules.maxMessage || `Must be no more than ${rules.max}`;
+    }
+    
+    // Check pattern
+    if (rules.pattern && !rules.pattern.test(value)) {
+      errors[fieldName] = rules.patternMessage || 'Invalid format';
     }
   });
-
+  
   return errors;
 };
 
-const validateRule = (value, rule, formData = {}) => {
-  const { type, value: ruleValue, message, validator } = rule;
-
-  switch (type) {
-    case 'required':
-      if (!value || (typeof value === 'string' && value.trim() === '')) {
-        return message || 'This field is required';
-      }
-      break;
-
-    case 'email':
-      if (value && !isValidEmail(value)) {
-        return message || 'Please enter a valid email address';
-      }
-      break;
-
-    case 'minLength':
-      if (value && value.length < ruleValue) {
-        return message || `Must be at least ${ruleValue} characters long`;
-      }
-      break;
-
-    case 'maxLength':
-      if (value && value.length > ruleValue) {
-        return message || `Must be no more than ${ruleValue} characters long`;
-      }
-      break;
-
-    case 'min':
-      if (value !== undefined && value !== null && Number(value) < ruleValue) {
-        return message || `Must be at least ${ruleValue}`;
-      }
-      break;
-
-    case 'max':
-      if (value !== undefined && value !== null && Number(value) > ruleValue) {
-        return message || `Must be no more than ${ruleValue}`;
-      }
-      break;
-
-    case 'pattern':
-      if (value && !ruleValue.test(value)) {
-        return message || 'Invalid format';
-      }
-      break;
-
-    case 'phone':
-      if (value && !isValidPhone(value)) {
-        return message || 'Please enter a valid phone number';
-      }
-      break;
-
-    case 'url':
-      if (value && !isValidUrl(value)) {
-        return message || 'Please enter a valid URL';
-      }
-      break;
-
-    case 'date':
-      if (value && !isValidDate(value)) {
-        return message || 'Please enter a valid date';
-      }
-      break;
-
-    case 'dateRange':
-      if (value && ruleValue && !isValidDateRange(value, ruleValue)) {
-        return message || 'End date must be after start date';
-      }
-      break;
-
-    case 'salaryRange':
-      if (value && formData.salary_min && Number(value) < Number(formData.salary_min)) {
-        return message || 'Maximum salary must be greater than or equal to minimum salary';
-      }
-      break;
-
-    case 'fileSize':
-      if (value && value.size && value.size > ruleValue) {
-        return message || `File size must be less than ${(ruleValue / 1024 / 1024).toFixed(1)}MB`;
-      }
-      break;
-
-    case 'fileType':
-      if (value && value.type && !ruleValue.includes(value.type)) {
-        return message || `File type must be one of: ${ruleValue.join(', ')}`;
-      }
-      break;
-
-    case 'custom':
-      if (validator && !validator(value, formData)) {
-        return message || 'Invalid value';
-      }
-      break;
-
-    default:
-      break;
+// Custom validation function for field
+export const validateField = (fieldName, value, rules, formData = {}) => {
+  if (!rules) return null;
+  
+  // Check required field
+  if (rules.required && (value === '' || value === null || value === undefined)) {
+    return rules.message || `${fieldName} is required`;
   }
-
+  
+  // Only run other validations if value is not empty
+  if (value === '' || value === null || value === undefined) {
+    return null;
+  }
+  
+  // Check custom validation
+  if (rules.validate) {
+    const error = rules.validate(value, formData);
+    if (error) return error;
+  }
+  
+  // Check minLength
+  if (rules.minLength && typeof value === 'string' && value.length < rules.minLength) {
+    return rules.minLengthMessage || `Must be at least ${rules.minLength} characters`;
+  }
+  
+  // Check maxLength
+  if (rules.maxLength && typeof value === 'string' && value.length > rules.maxLength) {
+    return rules.maxLengthMessage || `Must be no more than ${rules.maxLength} characters`;
+  }
+  
+  // Check min value
+  if (rules.min && !isNaN(Number(value)) && Number(value) < rules.min) {
+    return rules.minMessage || `Must be at least ${rules.min}`;
+  }
+  
+  // Check max value
+  if (rules.max && !isNaN(Number(value)) && Number(value) > rules.max) {
+    return rules.maxMessage || `Must be no more than ${rules.max}`;
+  }
+  
+  // Check pattern
+  if (rules.pattern && !rules.pattern.test(value)) {
+    return rules.patternMessage || 'Invalid format';
+  }
+  
   return null;
 };
 
-// Helper validation functions
-const isValidEmail = (email) => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
-};
+// ==============================================
+// JOB VALIDATION SCHEMA (CUSTOM VERSION)
+// ==============================================
 
-const isValidPhone = (phone) => {
-  const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-  return phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''));
-};
-
-const isValidUrl = (url) => {
-  try {
-    new URL(url);
-    return true;
-  } catch {
-    return false;
+export const jobValidationSchema = {
+  job_title: {
+    required: true,
+    message: 'Job title is required',
+    minLength: 3,
+    minLengthMessage: 'Job title must be at least 3 characters'
+  },
+  job_description: {
+    required: true,
+    message: 'Job description is required',
+    minLength: 10,
+    minLengthMessage: 'Job description must be at least 10 characters'
+  },
+  job_type: {
+    required: true,
+    message: 'Job type is required'
+  },
+  employment_mode: {
+    required: true,
+    message: 'Employment mode is required'
+  },
+  experience_required: {
+    required: true,
+    message: 'Experience is required'
+  },
+  education_required: {
+    required: true,
+    message: 'Education is required'
+  },
+  salary_min: {
+    required: true,
+    message: 'Minimum salary is required',
+    validate: (value) => {
+      if (!value && value !== 0) return null;
+      const num = Number(value);
+      if (isNaN(num)) return 'Salary must be a number';
+      if (num < 0) return 'Salary cannot be negative';
+      return null;
+    }
+  },
+  salary_max: {
+    required: true,
+    message: 'Maximum salary is required',
+    validate: (value, formData) => {
+      if (!value && value !== 0) return null;
+      const num = Number(value);
+      if (isNaN(num)) return 'Salary must be a number';
+      if (num < 0) return 'Salary cannot be negative';
+      const minSalary = Number(formData.salary_min || 0);
+      if (num < minSalary) {
+        return 'Maximum salary must be greater than minimum salary';
+      }
+      return null;
+    }
+  },
+  vacancies: {
+    required: true,
+    message: 'Vacancies is required',
+    validate: (value) => {
+      if (!value) return null;
+      const num = Number(value);
+      if (isNaN(num)) return 'Vacancies must be a number';
+      if (num < 1) return 'Must have at least 1 vacancy';
+      return null;
+    }
+  },
+  expiry_date: {
+    validate: (value) => {
+      if (!value) return null;
+      const expiryDate = new Date(value);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Reset time to compare dates only
+      if (expiryDate < today) {
+        return 'Expiry date must be in the future';
+      }
+      return null;
+    }
+  },
+  job_status: {
+    required: true,
+    message: 'Job status is required'
   }
 };
 
-const isValidDate = (dateString) => {
-  const date = new Date(dateString);
-  return date instanceof Date && !isNaN(date);
-};
+// ==============================================
+// OTHER VALIDATION SCHEMAS
+// ==============================================
 
-const isValidDateRange = (endDate, startDate) => {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  return end >= start;
-};
-
-// Predefined validation schemas for common entities
 export const clientValidationSchema = {
-  company_name: [
-    { type: 'required', message: 'Company name is required' },
-    { type: 'minLength', value: 2, message: 'Company name must be at least 2 characters' },
-    { type: 'maxLength', value: 100, message: 'Company name must be less than 100 characters' }
-  ],
-  email: [
-    { type: 'required', message: 'Email is required' },
-    { type: 'email', message: 'Please enter a valid email address' }
-  ],
-  phone: [
-    { type: 'required', message: 'Phone number is required' },
-    { type: 'phone', message: 'Please enter a valid phone number' }
-  ],
-  business_type: [
-    { type: 'required', message: 'Business type is required' }
-  ],
-  employees_count: [
-    { type: 'required', message: 'Employee count is required' }
-  ],
-  address: [
-    { type: 'maxLength', value: 500, message: 'Address must be less than 500 characters' }
-  ]
-};
-
-export const jobValidationSchema = {
-  title: [
-    { type: 'required', message: 'Job title is required' },
-    { type: 'minLength', value: 3, message: 'Job title must be at least 3 characters' },
-    { type: 'maxLength', value: 100, message: 'Job title must be less than 100 characters' }
-  ],
-  description: [
-    { type: 'required', message: 'Job description is required' },
-    { type: 'minLength', value: 50, message: 'Job description must be at least 50 characters' },
-    { type: 'maxLength', value: 2000, message: 'Job description must be less than 2000 characters' }
-  ],
-  requirements: [
-    { type: 'required', message: 'Job requirements are required' },
-    { type: 'minLength', value: 20, message: 'Requirements must be at least 20 characters' },
-    { type: 'maxLength', value: 1000, message: 'Requirements must be less than 1000 characters' }
-  ],
-  salary_min: [
-    { type: 'required', message: 'Minimum salary is required' },
-    { type: 'min', value: 0, message: 'Salary must be a positive number' }
-  ],
-  salary_max: [
-    { type: 'required', message: 'Maximum salary is required' },
-    { type: 'min', value: 0, message: 'Salary must be a positive number' },
-    { type: 'salaryRange', message: 'Maximum salary must be greater than or equal to minimum salary' }
-  ],
-  job_type: [
-    { type: 'required', message: 'Job type is required' }
-  ],
-  location_id: [
-    { type: 'required', message: 'Location is required' }
-  ],
-  category_id: [
-    { type: 'required', message: 'Category is required' }
-  ]
+  company_name: {
+    required: true,
+    message: 'Company name is required',
+    minLength: 2,
+    minLengthMessage: 'Company name must be at least 2 characters',
+    maxLength: 100,
+    maxLengthMessage: 'Company name must be less than 100 characters'
+  },
+  email: {
+    required: true,
+    message: 'Email is required',
+    pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    patternMessage: 'Please enter a valid email address'
+  },
+  phone: {
+    required: true,
+    message: 'Phone number is required',
+    pattern: /^[\+]?[1-9][\d]{0,15}$/,
+    patternMessage: 'Please enter a valid phone number'
+  },
+  business_type: {
+    required: true,
+    message: 'Business type is required'
+  },
+  employees_count: {
+    required: true,
+    message: 'Employee count is required'
+  },
+  address: {
+    maxLength: 500,
+    maxLengthMessage: 'Address must be less than 500 characters'
+  }
 };
 
 export const candidateValidationSchema = {
-  first_name: [
-    { type: 'required', message: 'First name is required' },
-    { type: 'minLength', value: 2, message: 'First name must be at least 2 characters' },
-    { type: 'maxLength', value: 50, message: 'First name must be less than 50 characters' }
-  ],
-  last_name: [
-    { type: 'required', message: 'Last name is required' },
-    { type: 'minLength', value: 2, message: 'Last name must be at least 2 characters' },
-    { type: 'maxLength', value: 50, message: 'Last name must be less than 50 characters' }
-  ],
-  email: [
-    { type: 'required', message: 'Email is required' },
-    { type: 'email', message: 'Please enter a valid email address' }
-  ],
-  phone: [
-    { type: 'required', message: 'Phone number is required' },
-    { type: 'phone', message: 'Please enter a valid phone number' }
-  ],
-  current_designation: [
-    { type: 'maxLength', value: 100, message: 'Designation must be less than 100 characters' }
-  ],
-  current_company: [
-    { type: 'maxLength', value: 100, message: 'Company name must be less than 100 characters' }
-  ],
-  portfolio_url: [
-    { type: 'url', message: 'Please enter a valid URL' }
-  ],
-  linkedin_url: [
-    { type: 'url', message: 'Please enter a valid LinkedIn URL' }
-  ]
+  first_name: {
+    required: true,
+    message: 'First name is required',
+    minLength: 2,
+    minLengthMessage: 'First name must be at least 2 characters',
+    maxLength: 50,
+    maxLengthMessage: 'First name must be less than 50 characters'
+  },
+  last_name: {
+    required: true,
+    message: 'Last name is required',
+    minLength: 2,
+    minLengthMessage: 'Last name must be at least 2 characters',
+    maxLength: 50,
+    maxLengthMessage: 'Last name must be less than 50 characters'
+  },
+  email: {
+    required: true,
+    message: 'Email is required',
+    pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    patternMessage: 'Please enter a valid email address'
+  },
+  phone: {
+    required: true,
+    message: 'Phone number is required',
+    pattern: /^[\+]?[1-9][\d]{0,15}$/,
+    patternMessage: 'Please enter a valid phone number'
+  },
+  current_designation: {
+    maxLength: 100,
+    maxLengthMessage: 'Designation must be less than 100 characters'
+  },
+  current_company: {
+    maxLength: 100,
+    maxLengthMessage: 'Company name must be less than 100 characters'
+  },
+  portfolio_url: {
+    validate: (value) => {
+      if (!value) return null;
+      try {
+        new URL(value);
+        return null;
+      } catch {
+        return 'Please enter a valid URL';
+      }
+    }
+  },
+  linkedin_url: {
+    validate: (value) => {
+      if (!value) return null;
+      try {
+        new URL(value);
+        return null;
+      } catch {
+        return 'Please enter a valid LinkedIn URL';
+      }
+    }
+  }
 };
 
 export const experienceValidationSchema = {
-  job_title: [
-    { type: 'required', message: 'Job title is required' },
-    { type: 'maxLength', value: 100, message: 'Job title must be less than 100 characters' }
-  ],
-  company_name: [
-    { type: 'required', message: 'Company name is required' },
-    { type: 'maxLength', value: 100, message: 'Company name must be less than 100 characters' }
-  ],
-  start_date: [
-    { type: 'required', message: 'Start date is required' },
-    { type: 'date', message: 'Please enter a valid date' }
-  ],
-  end_date: [
-    { type: 'date', message: 'Please enter a valid date' },
-    { 
-      type: 'custom',
-      validator: (value, formData) => !value || !formData?.start_date || new Date(value) >= new Date(formData.start_date),
-      message: 'End date must be after start date'
+  job_title: {
+    required: true,
+    message: 'Job title is required',
+    maxLength: 100,
+    maxLengthMessage: 'Job title must be less than 100 characters'
+  },
+  company_name: {
+    required: true,
+    message: 'Company name is required',
+    maxLength: 100,
+    maxLengthMessage: 'Company name must be less than 100 characters'
+  },
+  start_date: {
+    required: true,
+    message: 'Start date is required',
+    validate: (value) => {
+      if (!value) return null;
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      return null;
     }
-  ],
-  location: [
-    { type: 'maxLength', value: 100, message: 'Location must be less than 100 characters' }
-  ],
-  description: [
-    { type: 'maxLength', value: 1000, message: 'Description must be less than 1000 characters' }
-  ]
+  },
+  end_date: {
+    validate: (value, formData) => {
+      if (!value) return null;
+      
+      // Check if it's a valid date
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      
+      // Check if end date is after start date
+      if (formData?.start_date) {
+        const startDate = new Date(formData.start_date);
+        if (date < startDate) {
+          return 'End date must be after start date';
+        }
+      }
+      return null;
+    }
+  },
+  location: {
+    maxLength: 100,
+    maxLengthMessage: 'Location must be less than 100 characters'
+  },
+  description: {
+    maxLength: 1000,
+    maxLengthMessage: 'Description must be less than 1000 characters'
+  }
 };
 
-// Real-time validation hook
-export const useRealTimeValidation = (schema) => {
-  const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
+// ==============================================
+// HELPER FUNCTIONS
+// ==============================================
 
-  const validateFieldRealTime = useCallback((fieldName, value, formData = {}) => {
-    if (!schema[fieldName]) return null;
-    
-    const error = validateField(fieldName, value, schema[fieldName], formData);
-    setErrors(prev => ({
-      ...prev,
-      [fieldName]: error
-    }));
-    
-    return error;
-  }, [schema]);
-
-  const validateFormRealTime = useCallback((formData) => {
-    const formErrors = validateForm(formData, schema);
-    setErrors(formErrors);
-    return formErrors;
-  }, [schema]);
-
-  const markFieldTouched = useCallback((fieldName) => {
-    setTouched(prev => ({
-      ...prev,
-      [fieldName]: true
-    }));
-  }, []);
-
-  const clearFieldError = useCallback((fieldName) => {
-    setErrors(prev => ({
-      ...prev,
-      [fieldName]: null
-    }));
-  }, []);
-
-  const clearAllErrors = useCallback(() => {
-    setErrors({});
-    setTouched({});
-  }, []);
-
-  const hasErrors = Object.keys(errors).some(key => errors[key]);
-  const hasFieldError = (fieldName) => touched[fieldName] && errors[fieldName];
-
-  return {
-    errors,
-    touched,
-    validateFieldRealTime,
-    validateFormRealTime,
-    markFieldTouched,
-    clearFieldError,
-    clearAllErrors,
-    hasErrors,
-    hasFieldError
-  };
-};
-
-// Validation message formatter
+// Format validation message
 export const formatValidationMessage = (error, fieldLabel) => {
   if (!error) return null;
   
@@ -353,6 +421,32 @@ export const formatValidationMessage = (error, fieldLabel) => {
   
   // Otherwise, prepend field label
   return `${fieldLabel}: ${error}`;
+};
+
+// Validate form with yup or custom validation
+export const validateFormWithSchema = async (formData, schema) => {
+  // If yup schema is available and we have yup installed
+  if (schema && yup && typeof schema.validate === 'function') {
+    try {
+      await schema.validate(formData, { abortEarly: false });
+      return { isValid: true, errors: {} };
+    } catch (error) {
+      const errors = {};
+      if (error.inner) {
+        error.inner.forEach(err => {
+          errors[err.path] = err.message;
+        });
+      }
+      return { isValid: false, errors };
+    }
+  }
+  
+  // Use custom validation
+  const errors = validateForm(formData, schema);
+  return {
+    isValid: Object.keys(errors).length === 0,
+    errors
+  };
 };
 
 // Batch validation for multiple forms

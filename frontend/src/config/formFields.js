@@ -66,82 +66,7 @@ export const clientFormFields = [
 ];
 
 // Job form fields configuration
-export const jobFormFields = [
-  {
-    name: 'title',
-    type: 'text',
-    label: 'Job Title',
-    required: true,
-    placeholder: 'e.g. Senior Software Engineer',
-    gridClass: 'md:col-span-2'
-  },
-  {
-    name: 'category_id',
-    type: 'select',
-    label: 'Job Category',
-    required: true,
-    options: mockData.job_categories.map(cat => ({
-      value: cat.id,
-      label: cat.name
-    }))
-  },
-  {
-    name: 'job_type',
-    type: 'select',
-    label: 'Job Type',
-    required: true,
-    options: [
-      { value: 'full-time', label: 'Full Time' },
-      { value: 'part-time', label: 'Part Time' },
-      { value: 'contract', label: 'Contract' },
-      { value: 'internship', label: 'Internship' }
-    ]
-  },
-  {
-    name: 'location_id',
-    type: 'select',
-    label: 'Location',
-    required: true,
-    options: mockData.locations.map(loc => ({
-      value: loc.id,
-      label: `${loc.city}, ${loc.state}`
-    }))
-  },
-  {
-    name: 'salary_min',
-    type: 'number',
-    label: 'Minimum Salary ($)',
-    required: true,
-    placeholder: '50000',
-    min: 0
-  },
-  {
-    name: 'salary_max',
-    type: 'number',
-    label: 'Maximum Salary ($)',
-    required: true,
-    placeholder: '80000',
-    min: 0
-  },
-  {
-    name: 'description',
-    type: 'textarea',
-    label: 'Job Description',
-    required: true,
-    placeholder: 'Describe the role, responsibilities, and what makes this position exciting...',
-    gridClass: 'md:col-span-2',
-    helpText: 'Provide a detailed description of the role and responsibilities'
-  },
-  {
-    name: 'requirements',
-    type: 'textarea',
-    label: 'Requirements',
-    required: true,
-    placeholder: 'List the required skills, experience, and qualifications...',
-    gridClass: 'md:col-span-2',
-    helpText: 'Include required skills, experience level, and any specific qualifications'
-  }
-];
+
 
 // Candidate personal info form fields
 export const candidatePersonalFields = [
@@ -354,3 +279,114 @@ export const getFormFields = (entityType) => {
       return [];
   }
 };
+
+
+export const jobFormFields = [
+  {
+    name: 'job_title',
+    label: 'Job Title',
+    type: 'text',
+    required: true,
+    placeholder: 'Enter job title (e.g., Senior Frontend Developer)'
+  },
+  {
+    name: 'job_description',
+    label: 'Job Description',
+    type: 'textarea',
+    required: true,
+    placeholder: 'Enter detailed job description, responsibilities, and requirements',
+    rows: 6
+  },
+  {
+    name: 'job_type',
+    label: 'Job Type',
+    type: 'select',
+    required: true,
+    options: [
+      { value: 'full-time', label: 'Full Time' },
+      { value: 'part-time', label: 'Part Time' },
+      { value: 'contract', label: 'Contract' },
+      { value: 'internship', label: 'Internship' },
+      { value: 'remote', label: 'Remote' }
+    ]
+  },
+  {
+    name: 'employment_mode',
+    label: 'Employment Mode',
+    type: 'select',
+    required: true,
+    options: [
+      { value: 'on-site', label: 'On Site' },
+      { value: 'remote', label: 'Remote' },
+      { value: 'hybrid', label: 'Hybrid' }
+    ]
+  },
+  {
+    name: 'experience_required',
+    label: 'Experience Required',
+    type: 'select',
+    required: true,
+    options: [
+      { value: '0-2 years', label: '0-2 years' },
+      { value: '2-5 years', label: '2-5 years' },
+      { value: '5-10 years', label: '5-10 years' },
+      { value: '10+ years', label: '10+ years' }
+    ]
+  },
+  {
+    name: 'education_required',
+    label: 'Education Required',
+    type: 'select',
+    required: true,
+    options: [
+      { value: 'High School', label: 'High School' },
+      { value: 'Diploma', label: 'Diploma' },
+      { value: 'Bachelor', label: 'Bachelor' },
+      { value: 'Master', label: 'Master' },
+      { value: 'PhD', label: 'PhD' }
+    ]
+  },
+  {
+    name: 'salary_min',
+    label: 'Minimum Salary ($)',
+    type: 'number',
+    required: true,
+    placeholder: 'Enter minimum salary',
+    min: 0,
+    step: 100
+  },
+  {
+    name: 'salary_max',
+    label: 'Maximum Salary ($)',
+    type: 'number',
+    required: true,
+    placeholder: 'Enter maximum salary',
+    min: 0,
+    step: 100
+  },
+  {
+    name: 'vacancies',
+    label: 'Number of Vacancies',
+    type: 'number',
+    required: true,
+    placeholder: 'Enter number of vacancies',
+    min: 1
+  },
+  {
+    name: 'expiry_date',
+    label: 'Expiry Date',
+    type: 'date',
+    placeholder: 'Select expiry date'
+  },
+  {
+    name: 'job_status',
+    label: 'Job Status',
+    type: 'select',
+    required: true,
+    options: [
+      { value: 'draft', label: 'Draft' },
+      { value: 'active', label: 'Active' },
+      { value: 'inactive', label: 'Inactive' }
+    ]
+  }
+];

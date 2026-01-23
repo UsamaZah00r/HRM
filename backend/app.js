@@ -13,6 +13,7 @@ import clientRoutes from "./src/routes/client.js";
 import candidateRoutes from "./src/routes/candidate.js";
 import adminClientRequestsRoutes from './src/routes/adminClientRequests.js';
 import adminManagementRoutes from './src/routes/adminManagement.js';
+import clientJobsRoutes from './src/routes/clientJobs.js';
 
 // Get __dirname equivalent in ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -146,6 +147,7 @@ app.use('/api/client', clientRoutes);
 app.use('/api/candidate', candidateRoutes);
 app.use('/api/admin/client-requests', adminClientRequestsRoutes);
 app.use('/api/admin/management', adminManagementRoutes);
+app.use('/api/client/jobs', clientJobsRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

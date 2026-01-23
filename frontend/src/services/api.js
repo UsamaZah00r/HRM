@@ -77,6 +77,54 @@ export const handleResponse = async (response) => {
   throw new Error(errorMessage);
 };
 
+// Generic fetch helper function
+const apiFetch = async (url, options = {}) => {
+  const response = await fetch(`${API_URL}${url}`, {
+    ...options,
+    headers: { ...getAuthHeaders(), ...options.headers },
+    credentials: 'include'
+  });
+  return handleResponse(response);
+};
+
+// API object for making requests
+export const api = {
+  get: async (url, params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    return apiFetch(`${url}${queryParams ? `?${queryParams}` : ''}`, {
+      method: 'GET'
+    });
+  },
+
+  post: async (url, data = {}) => {
+    return apiFetch(url, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  put: async (url, data = {}) => {
+    return apiFetch(url, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  },
+
+  patch: async (url, data = {}) => {
+    return apiFetch(url, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  },
+
+  delete: async (url, data = {}) => {
+    return apiFetch(url, {
+      method: 'DELETE',
+      body: data ? JSON.stringify(data) : undefined
+    });
+  }
+};
+
 // Auth API
 export const authAPI = {
   login: async (email, password, userType) => {
@@ -222,6 +270,63 @@ export const clientAPI = {
     });
     return handleResponse(response);
   },
+  
+  updateJob: async (id, data) => {
+    const response = await fetch(`${API_URL}/client/jobs/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+  
+  deleteJob: async (id) => {
+    const response = await fetch(`${API_URL}/client/jobs/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+  
+  bulkUpdateJobs: async (data) => {
+    const response = await fetch(`${API_URL}/client/jobs/bulk`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+  
+  bulkDeleteJobs: async (data) => {
+    const response = await fetch(`${API_URL}/client/jobs/bulk`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+  
+  getJobStats: async (clientId) => {
+    const response = await fetch(`${API_URL}/client/jobs/stats/${clientId}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+  
+  getJobApplicationsCount: async (jobIds) => {
+    const queryParams = new URLSearchParams({ job_ids: jobIds.join(',') }).toString();
+    const response = await fetch(`${API_URL}/client/jobs/applications/count${queryParams ? `?${queryParams}` : ''}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  getJobDetails: async (jobId) => {
+    const response = await fetch(`${API_URL}/client/jobs/${jobId}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  }
 };
 
 // Candidate API
@@ -417,4 +522,115 @@ export const adminManagementAPI = {
     });
     return handleResponse(response);
   },
+};
+
+// Job Service (now using the clientAPI or direct fetch)
+export const jobService = {
+  // Get all jobs for a client
+  getJobsByClient: async (clientId, filters = {}) => {
+    try {
+      return await clientAPI.getJobs({ client_id: clientId, ...filters });
+    } catch (error) {
+      console.error('Error fetching jobs:', error);
+      throw error;
+    }
+  },
+
+  // Create a new job
+  createJob: async (jobData) => {
+    try {
+      return await clientAPI.createJob(jobData);
+    } catch (error) {
+      console.error('Error creating job:', error);
+      throw error;
+    }
+  },
+
+  // Update a job
+  updateJob: async (jobId, jobData) => {
+    try {
+      return await clientAPI.updateJob(jobId, jobData);
+    } catch (error) {
+      console.error('Error updating job:', error);
+      throw error;
+    }
+  },
+
+  // Delete a job
+  deleteJob: async (jobId) => {
+    try {
+      return await clientAPI.deleteJob(jobId);
+    } catch (error) {
+      console.error('Error deleting job:', error);
+      throw error;
+    }
+  },
+
+  // Bulk update jobs
+  bulkUpdateJobs: async (jobIds, updateData) => {
+    try {
+      return await clientAPI.bulkUpdateJobs({
+        job_ids: jobIds,
+        ...updateData
+      });
+    } catch (error) {
+      console.error('Error bulk updating jobs:', error);
+      throw error;
+    }
+  },
+
+  // Bulk delete jobs
+  bulkDeleteJobs: async (jobIds) => {
+    try {
+      return await clientAPI.bulkDeleteJobs({ job_ids: jobIds });
+    } catch (error) {
+      console.error('Error bulk deleting jobs:', error);
+      throw error;
+    }
+  },
+
+  // Get job statistics
+  getJobStats: async (clientId) => {
+    try {
+      return await clientAPI.getJobStats(clientId);
+    } catch (error) {
+      console.error('Error fetching job stats:', error);
+      throw error;
+    }
+  },
+
+  // Get job applications count
+  getJobApplicationsCount: async (jobIds) => {
+    try {
+      return await clientAPI.getJobApplicationsCount(jobIds);
+    } catch (error) {
+      console.error('Error fetching applications count:', error);
+      throw error;
+    }
+  },
+
+  // Get single job details
+  getJobById: async (jobId) => {
+    try {
+      return await clientAPI.getJobDetails(jobId);
+    } catch (error) {
+      console.error('Error fetching job details:', error);
+      throw error;
+    }
+  }
+};
+
+// Export all APIs as default object
+export default {
+  api,
+  authAPI,
+  adminAPI,
+  clientAPI,
+  candidateAPI,
+  adminClientRequestsAPI,
+  healthAPI,
+  adminManagementAPI,
+  jobService,
+  getAuthHeaders,
+  handleResponse
 };

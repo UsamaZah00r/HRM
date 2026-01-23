@@ -1,4 +1,3 @@
-
 import jwt from 'jsonwebtoken';
 import pool from '../DB/db.js';
 
@@ -13,11 +12,10 @@ export const protect = async (req, res, next) => {
     req.headers.authorization.startsWith('Bearer')
   ) {
     token = req.headers.authorization.split(' ')[1];
-    console.log('🔐 Token extracted:', token ? 'Yes' : 'No');
+    console.log('🔐 Token extracted:', !!token);
   }
 
   if (!token) {
-    console.log('❌ No token provided');
     return res.status(401).json({
       success: false,
       message: 'Not authorized to access this route'
@@ -25,45 +23,83 @@ export const protect = async (req, res, next) => {
   }
 
   try {
-    console.log('🔐 Verifying JWT token...');
-    console.log('🔐 JWT_SECRET exists:', !!process.env.JWT_SECRET);
-    
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     console.log('✅ Token decoded:', decoded);
-    
-    // Determine user type and fetch from appropriate table
+
     let user;
     let userType;
 
+    /* ===================== ADMIN ===================== */
     if (decoded.userType === 'admin') {
-      console.log('🔍 Looking for admin with ID:', decoded.id);
       const result = await pool.query(
         'SELECT * FROM administrators WHERE id = $1',
         [decoded.id]
       );
+
       user = result.rows[0];
       userType = 'admin';
-      console.log('🔍 Admin found:', !!user);
-    } else if (decoded.userType === 'client') {
-      console.log('🔍 Looking for client user with ID:', decoded.id);
-      const result = await pool.query(
+    }
+
+    /* ===================== CLIENT ===================== */
+    else if (decoded.userType === 'client') {
+      // 1️⃣ Fetch client auth user
+      const userResult = await pool.query(
         'SELECT * FROM client_users WHERE id = $1',
         [decoded.id]
       );
-      user = result.rows[0];
+
+      user = userResult.rows[0];
       userType = 'client';
-      console.log('🔍 Client user found:', !!user);
-    } else if (decoded.userType === 'candidate') {
-      console.log('🔍 Looking for candidate with ID:', decoded.id);
+
+      if (!user) {
+        return res.status(401).json({
+          success: false,
+          message: 'Client user not found'
+        });
+      }
+
+      if (!user.email) {
+        return res.status(400).json({
+          success: false,
+          message: 'Client email missing'
+        });
+      }
+
+      // 2️⃣ Resolve REAL client (clients.id) USING EMAIL
+      const clientResult = await pool.query(
+        `
+        SELECT c.id
+        FROM clients c
+        JOIN clients_requests cr ON cr.id = c.request_id
+        WHERE cr.company_email = $1
+        `,
+        [user.email]
+      );
+
+      if (clientResult.rowCount === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Client profile not created or not approved yet'
+        });
+      }
+
+      // 3️⃣ Attach business client ID
+      user.clientId = clientResult.rows[0].id;
+    }
+
+    /* ===================== CANDIDATE ===================== */
+    else if (decoded.userType === 'candidate') {
       const result = await pool.query(
         'SELECT * FROM candidates WHERE id = $1',
         [decoded.id]
       );
+
       user = result.rows[0];
       userType = 'candidate';
-      console.log('🔍 Candidate found:', !!user);
-    } else {
-      console.log('❌ Invalid userType in token:', decoded.userType);
+    }
+
+    /* ===================== INVALID ===================== */
+    else {
       return res.status(401).json({
         success: false,
         message: 'Invalid token'
@@ -71,61 +107,63 @@ export const protect = async (req, res, next) => {
     }
 
     if (!user) {
-      console.log('❌ User not found in database');
       return res.status(401).json({
         success: false,
         message: 'User no longer exists'
       });
     }
 
-    // Check if user is active
     if (!user.is_active) {
-      console.log('❌ User is not active');
       return res.status(401).json({
         success: false,
         message: 'Account is deactivated'
       });
     }
 
-    // Remove password from user object
+    // Remove sensitive data
     delete user.password_hash;
-    
+
     req.user = user;
     req.userType = userType;
-    console.log('✅ Authentication successful, userType:', userType);
+
+    console.log('✅ Auth success:', {
+      userType,
+      userId: user.id,
+      clientId: user.clientId || null
+    });
+
     next();
   } catch (err) {
-    console.error('❌ JWT verification error:', err.message);
-    console.error('❌ Error name:', err.name);
-    
-    if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({
-        success: false,
-        message: 'Token has expired'
-      });
-    } else if (err.name === 'JsonWebTokenError') {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid token'
-      });
-    }
-    
+    console.error('❌ JWT error:', err.message);
+
     return res.status(401).json({
       success: false,
-      message: 'Not authorized to access this route'
+      message:
+        err.name === 'TokenExpiredError'
+          ? 'Token has expired'
+          : 'Invalid token'
     });
   }
 };
 
+/* ===================== ROLE GUARD ===================== */
 export const authorize = (...roles) => {
   return (req, res, next) => {
-    console.log('🔐 authorize middleware, userType:', req.userType, 'required roles:', roles);
+    console.log(
+      '🔐 authorize middleware:',
+      'userType =',
+      req.userType,
+      'allowed =',
+      roles
+    );
+
     if (!roles.includes(req.userType)) {
       return res.status(403).json({
         success: false,
-        message: `User type ${req.userType} is not authorized to access this route`
+        message: `User type ${req.userType} is not authorized`
       });
     }
+
     next();
   };
 };
