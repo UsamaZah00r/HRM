@@ -237,33 +237,7 @@ const CandidateJobs = () => {
     }
   };
 
-  const handleApplyJob = async (jobId) => {
-    try {
-      // Check if already applied
-      const applicationsResponse = await candidateAPI.getApplications();
-      const existingApplication = applicationsResponse.data?.find(app => 
-        app.job_id === jobId
-      );
-      
-      if (existingApplication) {
-        error('You have already applied to this job');
-        return;
-      }
-
-      // Apply for the job
-      const response = await candidateAPI.applyForJob(jobId);
-      
-      if (response.success) {
-        success('Application submitted successfully!');
-        // Refresh jobs or update UI
-      } else {
-        error(response.message || 'Failed to submit application');
-      }
-    } catch (err) {
-      error('Failed to submit application. Please try again.');
-      console.error('Error applying for job:', err);
-    }
-  };
+  // Removed handleApplyJob function
 
   // Pagination calculations
   const indexOfLastJob = currentPage * jobsPerPage;
@@ -627,7 +601,7 @@ const CandidateJobs = () => {
             {/* Jobs List */}
             <div className="space-y-4">
               {currentJobs.map((job) => {
-                const hasApplied = false; // You would fetch this from API
+                // Removed hasApplied variable since apply functionality is removed
                 
                 return (
                   <div key={job.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 hover:shadow-md transition-shadow">
@@ -690,24 +664,12 @@ const CandidateJobs = () => {
                               <div className="flex items-center gap-3">
                                 <button 
                                   onClick={() => handleViewDetails(job.id)}
-                                  className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 transition-colors"
+                                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                                 >
                                   <FaEye />
                                   View Details
                                 </button>
-                                {hasApplied ? (
-                                  <span className="flex items-center gap-2 px-6 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
-                                    <FaCheck />
-                                    Applied
-                                  </span>
-                                ) : (
-                                  <button
-                                    onClick={() => handleApplyJob(job.id)}
-                                    className="flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
-                                  >
-                                    Apply Now
-                                  </button>
-                                )}
+                                {/* Removed Apply Now button and Applied status */}
                               </div>
                             </div>
                           </div>

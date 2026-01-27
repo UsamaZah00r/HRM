@@ -2,55 +2,109 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { 
-  FaEye, FaDownload, FaClock, FaCheck, FaTimes, 
-  FaBuilding, FaMapMarkerAlt, FaDollarSign, FaCalendarAlt, FaBriefcase, FaUsers
+  FaDownload, FaClock, FaCheck, FaTimes, 
+  FaMapMarkerAlt, FaDollarSign, FaCalendarAlt, FaBriefcase,
+  FaTrash, FaExclamationTriangle
 } from 'react-icons/fa';
-import { getApplicationsByCandidate, mockData } from '../data/mockData';
+import { candidateAPI } from '../services/api';
 
 const CandidateApplications = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const { success, error } = useNotification();
   const navigate = useNavigate();
   const [applications, setApplications] = useState([]);
   const [filteredApplications, setFilteredApplications] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedJob, setSelectedJob] = useState(null);
-  const [showJobModal, setShowJobModal] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [applicationsPerPage] = useState(5);
+  const [applicationsPerPage] = useState(10);
 
+  // Fetch applications from API
   useEffect(() => {
-    if (user?.id) {
-      // Load candidate applications
-      const candidateApplications = getApplicationsByCandidate(user.id);
+    const fetchApplications = async () => {
+      if (!user?.id) {
+        console.log('No user found, waiting for auth...');
+        return;
+      }
       
-      // Enhance applications with job and company data
-      const enhancedApplications = candidateApplications.map(app => {
-        const job = mockData.jobs.find(job => job.id === app.job_id);
-        const client = mockData.clients.find(client => client.id === job?.client_id);
-        const location = mockData.locations.find(loc => loc.id === job?.location_id);
-        const category = mockData.job_categories.find(cat => cat.id === job?.category_id);
+      try {
+        setLoading(true);
         
-        return {
-          ...app,
-          job_title: job?.title || 'Unknown Job',
-          job_description: job?.description || '',
-          company_name: client?.company_name || 'Unknown Company',
-          location_name: location ? `${location.city}, ${location.state}` : 'Remote',
-          category_name: category?.name || 'General',
-          salary_min: job?.salary_min,
-          salary_max: job?.salary_max,
-          job_type: job?.job_type
+        // Build query parameters object
+        const queryParams = {
+          page: currentPage,
+          limit: applicationsPerPage
         };
-      });
-      
-      setApplications(enhancedApplications);
-      setFilteredApplications(enhancedApplications);
-    }
-  }, [user]);
+        
+        // Only add status if it has a value and is not 'all'
+        if (statusFilter && statusFilter !== 'all') {
+          queryParams.status = statusFilter;
+        }
+        
+        console.log('Fetching applications with params:', queryParams);
+        
+        const response = await candidateAPI.getApplications(queryParams);
+        
+        if (response.success) {
+          console.log('Applications fetched successfully:', response.data?.length || 0);
+          setApplications(response.data || []);
+          setFilteredApplications(response.data || []);
+        } else {
+          error(response.message || 'Failed to load applications');
+          setApplications([]);
+          setFilteredApplications([]);
+        }
+      } catch (err) {
+        console.error('Error fetching applications:', err);
+        
+        // Handle authentication errors
+        if (err.status === 401 || err.message.includes('Authentication required')) {
+          console.log('Authentication error detected, clearing local storage');
+          
+          // Clear tokens
+          localStorage.removeItem('hrm_token');
+          localStorage.removeItem('hrm_user');
+          
+          // Use auth context logout
+          if (logout) {
+            logout();
+          }
+          
+          // Show message and redirect
+          error('Your session has expired. Please login again.');
+          setTimeout(() => {
+            navigate('/login', { 
+              state: { 
+                from: '/candidate/applications',
+                message: 'Session expired. Please login again.' 
+              } 
+            });
+          }, 1000);
+        } else if (err.status === 500) {
+          error('Server error. Please try again later.');
+        } else {
+          error('Failed to load applications. Please try again.');
+        }
+        
+        setApplications([]);
+        setFilteredApplications([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
+    // Only fetch if user is authenticated
+    if (user?.id) {
+      fetchApplications();
+    }
+  }, [user, currentPage, statusFilter, error, navigate, logout]);
+
+  // Update filtered applications when filter changes
   useEffect(() => {
-    // Filter applications by status
     if (statusFilter === 'all') {
       setFilteredApplications(applications);
     } else {
@@ -60,9 +114,6 @@ const CandidateApplications = () => {
   }, [statusFilter, applications]);
 
   // Pagination calculations
-  const indexOfLastApplication = currentPage * applicationsPerPage;
-  const indexOfFirstApplication = indexOfLastApplication - applicationsPerPage;
-  const currentApplications = filteredApplications.slice(indexOfFirstApplication, indexOfLastApplication);
   const totalPages = Math.ceil(filteredApplications.length / applicationsPerPage);
 
   const handlePageChange = (pageNumber) => {
@@ -70,9 +121,43 @@ const CandidateApplications = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleWithdrawApplication = async (applicationId) => {
+    try {
+      const response = await candidateAPI.withdrawApplication(applicationId);
+      
+      if (response.success) {
+        // Remove the application from state
+        setApplications(prev => prev.filter(app => app.id !== applicationId));
+        success('Application withdrawn successfully');
+        setShowDeleteModal(false);
+      } else {
+        error(response.message || 'Failed to withdraw application');
+      }
+    } catch (err) {
+      console.error('Error withdrawing application:', err);
+      
+      // Handle authentication errors
+      if (err.status === 401) {
+        localStorage.removeItem('hrm_token');
+        localStorage.removeItem('hrm_user');
+        
+        if (logout) {
+          logout();
+        }
+        
+        error('Session expired. Please login again.');
+        setTimeout(() => {
+          navigate('/login');
+        }, 1000);
+      } else {
+        error('Failed to withdraw application. Please try again.');
+      }
+    }
+  };
+
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'applied': return 'bg-blue-100 text-blue-800';
+    switch (status?.toLowerCase()) {
+      case 'pending': return 'bg-blue-100 text-blue-800';
       case 'shortlisted': return 'bg-purple-100 text-purple-800';
       case 'interview': return 'bg-yellow-100 text-yellow-800';
       case 'hired': return 'bg-green-100 text-green-800';
@@ -82,8 +167,8 @@ const CandidateApplications = () => {
   };
 
   const getStatusIcon = (status) => {
-    switch (status) {
-      case 'applied': return FaClock;
+    switch (status?.toLowerCase()) {
+      case 'pending': return FaClock;
       case 'shortlisted': return FaCheck;
       case 'interview': return FaCalendarAlt;
       case 'hired': return FaCheck;
@@ -93,44 +178,39 @@ const CandidateApplications = () => {
   };
 
   const getJobTypeColor = (type) => {
-    switch (type) {
+    switch (type?.toLowerCase()) {
       case 'full-time': return 'bg-green-100 text-green-800';
       case 'part-time': return 'bg-blue-100 text-blue-800';
       case 'contract': return 'bg-purple-100 text-purple-800';
       case 'internship': return 'bg-yellow-100 text-yellow-800';
+      case 'remote': return 'bg-cyan-100 text-cyan-800';
       default: return 'bg-gray-100 text-gray-800';
     }
   };
 
   const statusCounts = {
     all: applications.length,
-    applied: applications.filter(app => app.status === 'applied').length,
-    shortlisted: applications.filter(app => app.status === 'shortlisted').length,
-    interview: applications.filter(app => app.status === 'interview').length,
-    hired: applications.filter(app => app.status === 'hired').length,
-    rejected: applications.filter(app => app.status === 'rejected').length
+    pending: applications.filter(app => app.status?.toLowerCase() === 'pending').length,
+    shortlisted: applications.filter(app => app.status?.toLowerCase() === 'shortlisted').length,
+    interview: applications.filter(app => app.status?.toLowerCase() === 'interview').length,
+    hired: applications.filter(app => app.status?.toLowerCase() === 'hired').length,
+    rejected: applications.filter(app => app.status?.toLowerCase() === 'rejected').length
   };
 
-  const handleViewJob = (application) => {
-    // Find the full job details
-    const job = mockData.jobs.find(job => job.id === application.job_id);
-    const client = mockData.clients.find(client => client.id === job?.client_id);
-    const location = mockData.locations.find(loc => loc.id === job?.location_id);
-    const category = mockData.job_categories.find(cat => cat.id === job?.category_id);
-    
-    if (job) {
-      setSelectedJob({
-        ...job,
-        company_name: client?.company_name || 'Unknown Company',
-        company_email: client?.email || '',
-        company_phone: client?.phone || '',
-        location_name: location ? `${location.city}, ${location.state}` : 'Remote',
-        category_name: category?.name || 'General',
-        application_status: application.status,
-        applied_at: application.applied_at
-      });
-      setShowJobModal(true);
-    }
+  const formatSalary = (min, max) => {
+    if (!min && !max) return 'Not specified';
+    if (min && max) return `$${min?.toLocaleString()} - $${max?.toLocaleString()}`;
+    if (min) return `From $${min?.toLocaleString()}`;
+    if (max) return `Up to $${max?.toLocaleString()}`;
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
   };
 
   const handleDownloadApplication = (application) => {
@@ -141,15 +221,17 @@ Application Details
 
 Job Title: ${application.job_title}
 Company: ${application.company_name}
-Applied Date: ${new Date(application.applied_at).toLocaleDateString()}
+Applied Date: ${formatDate(application.applied_at)}
 Status: ${application.status}
-Location: ${application.location_name}
-Salary: $${application.salary_min?.toLocaleString()} - $${application.salary_max?.toLocaleString()}
+Location: ${application.location}
+Salary: ${formatSalary(application.salary_min, application.salary_max)}
+Job Type: ${application.job_type}
 
 Job Description:
-${application.job_description}
+${application.job_description || 'No description available'}
 
 Application ID: ${application.id}
+Candidate ID: ${application.user_id || application.candidate_id}
     `.trim();
 
     // Create and download the file
@@ -157,16 +239,22 @@ Application ID: ${application.id}
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `application-${application.job_title.replace(/\s+/g, '-').toLowerCase()}-${application.id}.txt`;
+    a.download = `application-${application.job_title?.replace(/\s+/g, '-').toLowerCase() || 'job'}-${application.id}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
   };
 
-  const handleNavigateToJob = (jobId) => {
-    navigate(`/candidate/jobs/${jobId}`);
-  };
+  if (loading && applications.length === 0) {
+    return (
+      <DashboardLayout title="My Applications">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout title="My Applications">
@@ -175,11 +263,11 @@ Application ID: ${application.id}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div className="bg-white rounded-lg p-4 border border-slate-200">
             <div className="text-2xl font-bold text-slate-900">{statusCounts.all}</div>
-            <div className="text-sm text-slate-600">Total Applications</div>
+            <div className="text-sm text-slate-600">Total</div>
           </div>
           <div className="bg-white rounded-lg p-4 border border-slate-200">
-            <div className="text-2xl font-bold text-blue-600">{statusCounts.applied}</div>
-            <div className="text-sm text-slate-600">Applied</div>
+            <div className="text-2xl font-bold text-blue-600">{statusCounts.pending}</div>
+            <div className="text-sm text-slate-600">Pending</div>
           </div>
           <div className="bg-white rounded-lg p-4 border border-slate-200">
             <div className="text-2xl font-bold text-purple-600">{statusCounts.shortlisted}</div>
@@ -205,7 +293,7 @@ Application ID: ${application.id}
             <nav className="flex overflow-x-auto">
               {[
                 { id: 'all', label: 'All Applications', count: statusCounts.all },
-                { id: 'applied', label: 'Applied', count: statusCounts.applied },
+                { id: 'pending', label: 'Pending', count: statusCounts.pending },
                 { id: 'shortlisted', label: 'Shortlisted', count: statusCounts.shortlisted },
                 { id: 'interview', label: 'Interview', count: statusCounts.interview },
                 { id: 'hired', label: 'Hired', count: statusCounts.hired },
@@ -234,7 +322,7 @@ Application ID: ${application.id}
 
         {/* Applications List */}
         <div className="space-y-4">
-          {currentApplications.length > 0 ? currentApplications.map((application) => {
+          {filteredApplications.length > 0 ? filteredApplications.map((application) => {
             const StatusIcon = getStatusIcon(application.status);
             
             return (
@@ -242,8 +330,8 @@ Application ID: ${application.id}
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-4 flex-1">
                     {/* Company Logo Placeholder */}
-                    <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold flex-shrink-0">
-                      {application.company_name[0]}
+                    <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center text-white font-semibold flex-shrink-0">
+                      {application.company_name?.[0] || 'C'}
                     </div>
 
                     <div className="flex-1">
@@ -255,7 +343,7 @@ Application ID: ${application.id}
                         <div className="flex items-center gap-2">
                           <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(application.status)}`}>
                             <StatusIcon className="text-xs" />
-                            {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
+                            {application.status?.charAt(0).toUpperCase() + application.status?.slice(1) || 'Pending'}
                           </span>
                         </div>
                       </div>
@@ -263,91 +351,50 @@ Application ID: ${application.id}
                       <div className="flex flex-wrap items-center gap-4 mb-3">
                         <div className="flex items-center gap-1 text-sm text-slate-500">
                           <FaMapMarkerAlt />
-                          {application.location_name}
+                          {application.location || 'Remote'}
                         </div>
                         <div className="flex items-center gap-1 text-sm text-slate-500">
                           <FaDollarSign />
-                          ${application.salary_min?.toLocaleString()} - ${application.salary_max?.toLocaleString()}
+                          {formatSalary(application.salary_min, application.salary_max)}
                         </div>
                         {application.job_type && (
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${getJobTypeColor(application.job_type)}`}>
-                            {application.job_type.replace('-', ' ').toUpperCase()}
+                            {application.job_type?.replace('-', ' ').toUpperCase()}
                           </span>
                         )}
-                        <span className="px-2 py-1 bg-slate-100 text-slate-700 rounded text-xs">
-                          {application.category_name}
-                        </span>
                       </div>
 
-                      <p className="text-slate-600 mb-4 line-clamp-2">{application.job_description}</p>
-
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between mt-4">
                         <div className="text-sm text-slate-500">
-                          Applied on {new Date(application.applied_at).toLocaleDateString()}
-                          {application.updated_at !== application.applied_at && (
-                            <span> • Updated {new Date(application.updated_at).toLocaleDateString()}</span>
-                          )}
+                          Applied on {formatDate(application.applied_at)}
                         </div>
                         <div className="flex items-center gap-3">
                           <button 
-                            onClick={() => handleViewJob(application)}
-                            className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors"
-                          >
-                            <FaEye />
-                            View Job
-                          </button>
-                          <button 
-                            onClick={() => handleNavigateToJob(application.job_id)}
+                            onClick={() => navigate(`/candidate/jobs/${application.job_id}`)}
                             className="flex items-center gap-2 px-4 py-2 text-indigo-600 hover:text-indigo-800 border border-indigo-200 rounded-lg transition-colors"
                           >
                             <FaBriefcase />
-                            Go to Job Page
+                            View Job
                           </button>
                           <button 
                             onClick={() => handleDownloadApplication(application)}
                             className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-800 border border-slate-200 rounded-lg transition-colors"
                           >
                             <FaDownload />
-                            Download Application
+                            Download
                           </button>
-                        </div>
-                      </div>
-
-                      {/* Application Timeline */}
-                      <div className="mt-4 pt-4 border-t border-slate-200">
-                        <h4 className="text-sm font-medium text-slate-900 mb-3">Application Timeline</h4>
-                        <div className="flex items-center gap-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-3 h-3 bg-blue-500 rounded-full"></div>
-                            <span className="text-sm text-slate-600">Applied</span>
-                          </div>
-                          <div className="flex-1 h-px bg-slate-200"></div>
-                          <div className="flex items-center gap-2">
-                            <div className={`w-3 h-3 rounded-full ${
-                              ['shortlisted', 'interview', 'hired'].includes(application.status) 
-                                ? 'bg-purple-500' 
-                                : 'bg-slate-300'
-                            }`}></div>
-                            <span className="text-sm text-slate-600">Shortlisted</span>
-                          </div>
-                          <div className="flex-1 h-px bg-slate-200"></div>
-                          <div className="flex items-center gap-2">
-                            <div className={`w-3 h-3 rounded-full ${
-                              ['interview', 'hired'].includes(application.status) 
-                                ? 'bg-yellow-500' 
-                                : 'bg-slate-300'
-                            }`}></div>
-                            <span className="text-sm text-slate-600">Interview</span>
-                          </div>
-                          <div className="flex-1 h-px bg-slate-200"></div>
-                          <div className="flex items-center gap-2">
-                            <div className={`w-3 h-3 rounded-full ${
-                              application.status === 'hired' 
-                                ? 'bg-green-500' 
-                                : 'bg-slate-300'
-                            }`}></div>
-                            <span className="text-sm text-slate-600">Hired</span>
-                          </div>
+                          {application.status?.toLowerCase() === 'pending' && (
+                            <button 
+                              onClick={() => {
+                                setSelectedApplication(application);
+                                setShowDeleteModal(true);
+                              }}
+                              className="flex items-center gap-2 px-4 py-2 text-red-600 hover:text-red-800 border border-red-200 rounded-lg transition-colors"
+                            >
+                              <FaTrash />
+                              Withdraw
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -367,12 +414,12 @@ Application ID: ${application.id}
                   : `You don't have any ${statusFilter} applications at the moment.`
                 }
               </p>
-              <a 
-                href="/candidate/jobs"
+              <button 
+                onClick={() => navigate('/candidate/jobs')}
                 className="inline-flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
               >
                 Browse Jobs
-              </a>
+              </button>
             </div>
           )}
         </div>
@@ -412,152 +459,50 @@ Application ID: ${application.id}
           </div>
         )}
 
-        {/* Job Details Modal */}
-        {showJobModal && selectedJob && (
+        {/* Delete Confirmation Modal */}
+        {showDeleteModal && selectedApplication && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl p-8 max-w-4xl w-full mx-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-slate-900">Job Details</h2>
-                <button
-                  onClick={() => setShowJobModal(false)}
-                  className="p-2 text-slate-400 hover:text-slate-600 transition-colors"
-                >
-                  <FaTimes />
-                </button>
+            <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+              <div className="flex items-start gap-4 mb-6">
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center flex-shrink-0">
+                  <FaExclamationTriangle className="text-red-600 text-xl" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 mb-2">Withdraw Application</h2>
+                  <p className="text-slate-600">
+                    Are you sure you want to withdraw your application for 
+                    <span className="font-semibold"> "{selectedApplication.job_title}"</span> at 
+                    <span className="font-semibold"> {selectedApplication.company_name}</span>?
+                  </p>
+                </div>
               </div>
               
-              <div className="space-y-6">
-                {/* Job Header */}
-                <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 gradient-primary rounded-lg flex items-center justify-center text-white font-bold text-xl flex-shrink-0">
-                    {selectedJob.company_name[0]}
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-2xl font-bold text-slate-900 mb-2">{selectedJob.title}</h3>
-                    <div className="flex items-center gap-4 text-slate-600 mb-3">
-                      <div className="flex items-center gap-1">
-                        <FaBuilding />
-                        <span>{selectedJob.company_name}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <FaMapMarkerAlt />
-                        <span>{selectedJob.location_name}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <FaDollarSign />
-                        <span>${selectedJob.salary_min?.toLocaleString()} - ${selectedJob.salary_max?.toLocaleString()}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getJobTypeColor(selectedJob.job_type)}`}>
-                        {selectedJob.job_type?.replace('-', ' ').toUpperCase()}
-                      </span>
-                      <span className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
-                        {selectedJob.category_name}
-                      </span>
-                      <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedJob.application_status)}`}>
-                        Application: {selectedJob.application_status?.charAt(0).toUpperCase() + selectedJob.application_status?.slice(1)}
-                      </span>
+              <div className="space-y-4">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <FaExclamationTriangle className="text-red-600 mt-0.5" />
+                    <div className="text-sm text-red-800">
+                      <strong>Important:</strong> This action cannot be undone. Once withdrawn, you will need to re-apply if you change your mind.
                     </div>
                   </div>
                 </div>
 
-                {/* Job Description */}
-                <div>
-                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Job Description</h4>
-                  <p className="text-slate-700 leading-relaxed">{selectedJob.description}</p>
-                </div>
-
-                {/* Requirements */}
-                <div>
-                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Requirements</h4>
-                  <p className="text-slate-700 leading-relaxed">{selectedJob.requirements}</p>
-                </div>
-
-                {/* Company Information */}
-                <div>
-                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Company Information</h4>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Company Name</label>
-                      <p className="text-slate-900">{selectedJob.company_name}</p>
-                    </div>
-                    {selectedJob.company_email && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-600 mb-1">Email</label>
-                        <p className="text-slate-900">{selectedJob.company_email}</p>
-                      </div>
-                    )}
-                    {selectedJob.company_phone && (
-                      <div>
-                        <label className="block text-sm font-medium text-slate-600 mb-1">Phone</label>
-                        <p className="text-slate-900">{selectedJob.company_phone}</p>
-                      </div>
-                    )}
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Location</label>
-                      <p className="text-slate-900">{selectedJob.location_name}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Job Details */}
-                <div>
-                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Job Details</h4>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Job Type</label>
-                      <p className="text-slate-900">{selectedJob.job_type?.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Category</label>
-                      <p className="text-slate-900">{selectedJob.category_name}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Salary Range</label>
-                      <p className="text-slate-900">${selectedJob.salary_min?.toLocaleString()} - ${selectedJob.salary_max?.toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Posted Date</label>
-                      <p className="text-slate-900">{new Date(selectedJob.posted_at).toLocaleDateString()}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Application Information */}
-                <div className="bg-slate-50 rounded-lg p-4">
-                  <h4 className="text-lg font-semibold text-slate-900 mb-3">Your Application</h4>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Application Status</label>
-                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(selectedJob.application_status)}`}>
-                        {selectedJob.application_status?.charAt(0).toUpperCase() + selectedJob.application_status?.slice(1)}
-                      </span>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-600 mb-1">Applied Date</label>
-                      <p className="text-slate-900">{new Date(selectedJob.applied_at).toLocaleDateString()}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
                 <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
                   <button
-                    onClick={() => setShowJobModal(false)}
+                    onClick={() => {
+                      setShowDeleteModal(false);
+                      setSelectedApplication(null);
+                    }}
                     className="px-6 py-2 border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors"
                   >
-                    Close
+                    Cancel
                   </button>
                   <button
-                    onClick={() => {
-                      setShowJobModal(false);
-                      handleNavigateToJob(selectedJob.id);
-                    }}
-                    className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2"
+                    onClick={() => handleWithdrawApplication(selectedApplication.id)}
+                    className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
                   >
-                    <FaBriefcase />
-                    Go to Job Page
+                    <FaTrash />
+                    Yes, Withdraw Application
                   </button>
                 </div>
               </div>

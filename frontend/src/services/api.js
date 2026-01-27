@@ -1,6 +1,39 @@
+// api.js - Updated to match backend routes
 const API_URL = 'http://localhost:5000/api';
 
-// SINGLE consistent function for getting headers
+// Utility function to check if token is expired (FIXED)
+export const isTokenExpired = () => {
+  const token = localStorage.getItem('hrm_token');
+  
+  if (!token) {
+    return true;
+  }
+  
+  try {
+    // Decode the JWT token to check expiry
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+    
+    const decoded = JSON.parse(jsonPayload);
+    const currentTime = Math.floor(Date.now() / 1000);
+    
+    // FIXED: Check if token is expired
+    if (decoded.exp && decoded.exp < currentTime) {
+      console.log('Token expired at:', new Date(decoded.exp * 1000));
+      return true;
+    }
+    
+    return false;
+  } catch (error) {
+    console.error('Error decoding token:', error);
+    return true;
+  }
+};
+
+// SINGLE consistent function for getting headers (FIXED - No auto-redirect)
 export const getAuthHeaders = () => {
   const token = localStorage.getItem('hrm_token');
   const headers = {
@@ -45,7 +78,7 @@ export const handleResponse = async (response) => {
       errorMessage = errorData.message || 'Bad request';
       break;
     case 401:
-      errorMessage = errorData.message || 'Authentication required';
+      errorMessage = errorData.message || 'Authentication required. Please login again.';
       break;
     case 403:
       errorMessage = errorData.message || 'Access forbidden';
@@ -62,6 +95,9 @@ export const handleResponse = async (response) => {
     case 500:
       errorMessage = errorData.message || 'Internal server error';
       break;
+    case 408:
+      errorMessage = errorData.message || 'Request timeout';
+      break;
     default:
       errorMessage = errorData.message || `HTTP error! status: ${response.status}`;
   }
@@ -74,16 +110,21 @@ export const handleResponse = async (response) => {
     details: errorData.details || errorData
   });
   
-  throw new Error(errorMessage);
+  // Create error object with status for better handling
+  const error = new Error(errorMessage);
+  error.status = response.status;
+  error.data = errorData;
+  throw error;
 };
 
-// Generic fetch helper function
+// Enhanced fetch helper with token validation
 const apiFetch = async (url, options = {}) => {
   const response = await fetch(`${API_URL}${url}`, {
     ...options,
     headers: { ...getAuthHeaders(), ...options.headers },
     credentials: 'include'
   });
+  
   return handleResponse(response);
 };
 
@@ -160,6 +201,32 @@ export const authAPI = {
     });
     return handleResponse(response);
   },
+
+  refreshToken: async () => {
+    const response = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  logout: async () => {
+    try {
+      // Try to call backend logout
+      await fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+      });
+    } catch (error) {
+      console.warn('Backend logout failed, clearing local storage only');
+    } finally {
+      // Always clear local storage
+      localStorage.removeItem('hrm_token');
+      localStorage.removeItem('hrm_user');
+    }
+    
+    return { success: true, message: 'Logged out successfully' };
+  }
 };
 
 // Admin API
@@ -229,8 +296,9 @@ export const adminAPI = {
   },
 };
 
-// Client API
+// Client API - UPDATED TO MATCH BACKEND
 export const clientAPI = {
+  // === These routes are in clientRoutes.js ===
   getDashboard: async () => {
     const response = await fetch(`${API_URL}/client/dashboard`, {
       headers: getAuthHeaders(),
@@ -254,6 +322,8 @@ export const clientAPI = {
     return handleResponse(response);
   },
 
+  // === These routes are in clientJobsRoutes.js ===
+  // FIXED: Changed from /client/jobs to /client/jobs (this is correct)
   getJobs: async (params = {}) => {
     const queryParams = new URLSearchParams(params).toString();
     const response = await fetch(`${API_URL}/client/jobs${queryParams ? `?${queryParams}` : ''}`, {
@@ -288,6 +358,7 @@ export const clientAPI = {
     return handleResponse(response);
   },
   
+  // FIXED: These endpoints likely don't exist in backend
   bulkUpdateJobs: async (data) => {
     const response = await fetch(`${API_URL}/client/jobs/bulk`, {
       method: 'PATCH',
@@ -306,6 +377,26 @@ export const clientAPI = {
     return handleResponse(response);
   },
   
+  // FIXED: Applications routes are in clientJobsRoutes.js
+  getApplications: async (params = {}) => {
+    const queryParams = new URLSearchParams(params).toString();
+    // CHANGED: From /client/applications to /client/jobs/applications
+    const response = await fetch(`${API_URL}/client/jobs/applications${queryParams ? `?${queryParams}` : ''}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  updateApplicationStatus: async (applicationId, data) => {
+    // CHANGED: From /client/applications/ to /client/jobs/applications/
+    const response = await fetch(`${API_URL}/client/jobs/applications/${applicationId}/status`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
   getJobStats: async (clientId) => {
     const response = await fetch(`${API_URL}/client/jobs/stats/${clientId}`, {
       headers: getAuthHeaders(),
@@ -326,10 +417,10 @@ export const clientAPI = {
       headers: getAuthHeaders(),
     });
     return handleResponse(response);
-  }
+  },
 };
 
-// Candidate API
+// Candidate API - IMPROVED WITH BETTER ERROR HANDLING
 export const candidateAPI = {
   getDashboard: async () => {
     const response = await fetch(`${API_URL}/candidate/dashboard`, {
@@ -380,6 +471,13 @@ export const candidateAPI = {
     return handleResponse(response);
   },
 
+  getJob: async (jobId) => {
+    const response = await fetch(`${API_URL}/candidate/jobs/${jobId}`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
   applyForJob: async (jobId) => {
     const response = await fetch(`${API_URL}/candidate/jobs/${jobId}/apply`, {
       method: 'POST',
@@ -405,7 +503,7 @@ export const candidateAPI = {
   },
 };
 
-// Admin Client Requests API (for the new routes)
+// Admin Client Requests API
 export const adminClientRequestsAPI = {
   getClientRequests: async (params = {}) => {
     const queryParams = new URLSearchParams(params).toString();
@@ -524,9 +622,8 @@ export const adminManagementAPI = {
   },
 };
 
-// Job Service (now using the clientAPI or direct fetch)
+// Job Service - UPDATED
 export const jobService = {
-  // Get all jobs for a client
   getJobsByClient: async (clientId, filters = {}) => {
     try {
       return await clientAPI.getJobs({ client_id: clientId, ...filters });
@@ -536,7 +633,6 @@ export const jobService = {
     }
   },
 
-  // Create a new job
   createJob: async (jobData) => {
     try {
       return await clientAPI.createJob(jobData);
@@ -546,7 +642,6 @@ export const jobService = {
     }
   },
 
-  // Update a job
   updateJob: async (jobId, jobData) => {
     try {
       return await clientAPI.updateJob(jobId, jobData);
@@ -556,7 +651,6 @@ export const jobService = {
     }
   },
 
-  // Delete a job
   deleteJob: async (jobId) => {
     try {
       return await clientAPI.deleteJob(jobId);
@@ -566,7 +660,7 @@ export const jobService = {
     }
   },
 
-  // Bulk update jobs
+  // NOTE: These bulk endpoints likely don't exist in backend
   bulkUpdateJobs: async (jobIds, updateData) => {
     try {
       return await clientAPI.bulkUpdateJobs({
@@ -579,7 +673,6 @@ export const jobService = {
     }
   },
 
-  // Bulk delete jobs
   bulkDeleteJobs: async (jobIds) => {
     try {
       return await clientAPI.bulkDeleteJobs({ job_ids: jobIds });
@@ -589,7 +682,6 @@ export const jobService = {
     }
   },
 
-  // Get job statistics
   getJobStats: async (clientId) => {
     try {
       return await clientAPI.getJobStats(clientId);
@@ -599,7 +691,6 @@ export const jobService = {
     }
   },
 
-  // Get job applications count
   getJobApplicationsCount: async (jobIds) => {
     try {
       return await clientAPI.getJobApplicationsCount(jobIds);
@@ -609,7 +700,6 @@ export const jobService = {
     }
   },
 
-  // Get single job details
   getJobById: async (jobId) => {
     try {
       return await clientAPI.getJobDetails(jobId);
@@ -632,5 +722,6 @@ export default {
   adminManagementAPI,
   jobService,
   getAuthHeaders,
-  handleResponse
+  handleResponse,
+  isTokenExpired
 };

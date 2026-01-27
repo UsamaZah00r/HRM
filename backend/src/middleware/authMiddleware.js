@@ -4,18 +4,17 @@ import pool from '../DB/db.js';
 export const protect = async (req, res, next) => {
   let token;
 
-  console.log('🔐 protect middleware called');
-  console.log('🔐 Authorization header:', req.headers.authorization);
+  console.log('🔐 protect middleware called for:', req.path);
 
   if (
     req.headers.authorization &&
     req.headers.authorization.startsWith('Bearer')
   ) {
     token = req.headers.authorization.split(' ')[1];
-    console.log('🔐 Token extracted:', !!token);
   }
 
   if (!token) {
+    console.log('❌ No token provided');
     return res.status(401).json({
       success: false,
       message: 'Not authorized to access this route'
@@ -24,8 +23,7 @@ export const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log('✅ Token decoded:', decoded);
-
+    
     let user;
     let userType;
 
@@ -42,7 +40,7 @@ export const protect = async (req, res, next) => {
 
     /* ===================== CLIENT ===================== */
     else if (decoded.userType === 'client') {
-      // 1️⃣ Fetch client auth user
+      // Fetch client auth user
       const userResult = await pool.query(
         'SELECT * FROM client_users WHERE id = $1',
         [decoded.id]
@@ -52,6 +50,7 @@ export const protect = async (req, res, next) => {
       userType = 'client';
 
       if (!user) {
+        console.log('❌ Client user not found:', decoded.id);
         return res.status(401).json({
           success: false,
           message: 'Client user not found'
@@ -59,13 +58,14 @@ export const protect = async (req, res, next) => {
       }
 
       if (!user.email) {
+        console.log('❌ Client email missing for user:', decoded.id);
         return res.status(400).json({
           success: false,
           message: 'Client email missing'
         });
       }
 
-      // 2️⃣ Resolve REAL client (clients.id) USING EMAIL
+      // Resolve REAL client (clients.id) USING EMAIL
       const clientResult = await pool.query(
         `
         SELECT c.id
@@ -77,13 +77,14 @@ export const protect = async (req, res, next) => {
       );
 
       if (clientResult.rowCount === 0) {
+        console.log('❌ Client profile not found for email:', user.email);
         return res.status(403).json({
           success: false,
           message: 'Client profile not created or not approved yet'
         });
       }
 
-      // 3️⃣ Attach business client ID
+      // Attach business client ID
       user.clientId = clientResult.rows[0].id;
     }
 
@@ -100,6 +101,7 @@ export const protect = async (req, res, next) => {
 
     /* ===================== INVALID ===================== */
     else {
+      console.log('❌ Invalid userType in token:', decoded.userType);
       return res.status(401).json({
         success: false,
         message: 'Invalid token'
@@ -107,6 +109,7 @@ export const protect = async (req, res, next) => {
     }
 
     if (!user) {
+      console.log('❌ User no longer exists:', decoded.id);
       return res.status(401).json({
         success: false,
         message: 'User no longer exists'
@@ -114,6 +117,7 @@ export const protect = async (req, res, next) => {
     }
 
     if (!user.is_active) {
+      console.log('❌ User account is deactivated:', decoded.id);
       return res.status(401).json({
         success: false,
         message: 'Account is deactivated'
@@ -129,19 +133,25 @@ export const protect = async (req, res, next) => {
     console.log('✅ Auth success:', {
       userType,
       userId: user.id,
-      clientId: user.clientId || null
+      clientId: user.clientId || null,
+      path: req.path
     });
 
     next();
   } catch (err) {
     console.error('❌ JWT error:', err.message);
 
+    if (err.name === 'TokenExpiredError') {
+      console.log('❌ Token expired at:', err.expiredAt);
+      return res.status(401).json({
+        success: false,
+        message: 'Token has expired'
+      });
+    }
+    
     return res.status(401).json({
       success: false,
-      message:
-        err.name === 'TokenExpiredError'
-          ? 'Token has expired'
-          : 'Invalid token'
+      message: 'Invalid token'
     });
   }
 };
@@ -149,15 +159,14 @@ export const protect = async (req, res, next) => {
 /* ===================== ROLE GUARD ===================== */
 export const authorize = (...roles) => {
   return (req, res, next) => {
-    console.log(
-      '🔐 authorize middleware:',
-      'userType =',
-      req.userType,
-      'allowed =',
-      roles
-    );
+    console.log('🔐 authorize middleware:', {
+      userType: req.userType,
+      allowedRoles: roles,
+      path: req.path
+    });
 
     if (!roles.includes(req.userType)) {
+      console.log('❌ Access denied:', req.userType, 'not in', roles);
       return res.status(403).json({
         success: false,
         message: `User type ${req.userType} is not authorized`
