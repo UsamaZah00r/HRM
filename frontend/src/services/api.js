@@ -78,13 +78,21 @@ export const handleResponse = async (response) => {
       errorMessage = errorData.message || 'Bad request';
       break;
     case 401:
-      errorMessage = errorData.message || 'Authentication required. Please login again.';
+      // Check if it's a database timeout causing auth failure
+      if (errorData.message && errorData.message.includes('Database connection error')) {
+        errorMessage = 'Authentication failed due to database connection. Please try again in a moment.';
+      } else {
+        errorMessage = errorData.message || 'Authentication required. Please login again.';
+      }
       break;
     case 403:
       errorMessage = errorData.message || 'Access forbidden';
       break;
     case 404:
       errorMessage = errorData.message || 'Resource not found';
+      break;
+    case 408:
+      errorMessage = 'Request timeout. Please check your internet connection and try again.';
       break;
     case 409:
       errorMessage = errorData.message || 'Conflict occurred';
@@ -95,8 +103,8 @@ export const handleResponse = async (response) => {
     case 500:
       errorMessage = errorData.message || 'Internal server error';
       break;
-    case 408:
-      errorMessage = errorData.message || 'Request timeout';
+    case 503:
+      errorMessage = 'Database connection error. Please check your internet connection and try again in a moment.';
       break;
     default:
       errorMessage = errorData.message || `HTTP error! status: ${response.status}`;
@@ -436,9 +444,52 @@ export const candidateAPI = {
     return handleResponse(response);
   },
 
+  getCompleteProfile: async () => {
+    const response = await fetch(`${API_URL}/candidate/profile/complete`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
   updateBasicProfile: async (data) => {
     const response = await fetch(`${API_URL}/candidate/profile/basic`, {
       method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updatePersonalInfo: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/profile/personal`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateFamilyInfo: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/profile/family`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateBankInfo: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/profile/bank`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateVehicleInfo: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/profile/vehicle`, {
+      method: 'POST',
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
@@ -463,6 +514,122 @@ export const candidateAPI = {
     return handleResponse(response);
   },
 
+  // Education endpoints
+  addEducation: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/education`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateEducation: async (id, data) => {
+    const response = await fetch(`${API_URL}/candidate/education/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  deleteEducation: async (id) => {
+    const response = await fetch(`${API_URL}/candidate/education/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  // Experience endpoints
+  addExperience: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/experience`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateExperience: async (id, data) => {
+    const response = await fetch(`${API_URL}/candidate/experience/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  deleteExperience: async (id) => {
+    const response = await fetch(`${API_URL}/candidate/experience/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  // Project endpoints
+  addProject: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/projects`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateProject: async (id, data) => {
+    const response = await fetch(`${API_URL}/candidate/projects/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  deleteProject: async (id) => {
+    const response = await fetch(`${API_URL}/candidate/projects/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  // Skills endpoints
+  getSkills: async () => {
+    const response = await fetch(`${API_URL}/candidate/skills`, {
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  addSkill: async (data) => {
+    const response = await fetch(`${API_URL}/candidate/skills`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  updateSkill: async (id, data) => {
+    const response = await fetch(`${API_URL}/candidate/skills/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return handleResponse(response);
+  },
+
+  deleteSkill: async (id) => {
+    const response = await fetch(`${API_URL}/candidate/skills/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    return handleResponse(response);
+  },
+
+  // Job-related endpoints
   getJobs: async (params = {}) => {
     const queryParams = new URLSearchParams(params).toString();
     const response = await fetch(`${API_URL}/candidate/jobs${queryParams ? `?${queryParams}` : ''}`, {

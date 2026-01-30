@@ -4,23 +4,12 @@ import EditModal from '../components/forms/EditModal';
 import DeleteConfirmationModal from '../components/ui/DeleteConfirmationModal';
 import { useAuth } from '../context/AuthContext';
 import { useNotification } from '../context/NotificationContext';
-import { useCRUD } from '../hooks/useCRUD';
+import { candidateAPI } from '../services/api';
 import { 
   FaUser, FaEdit, FaSave, FaTimes, FaPlus, FaTrash, 
   FaGraduationCap, FaBriefcase, FaProjectDiagram, FaUsers,
   FaCreditCard, FaCar, FaCheck, FaExclamationTriangle
 } from 'react-icons/fa';
-import {
-  getCandidatePersonalInfo,
-  getCandidateFamilyInfo,
-  getCandidateBankInfo,
-  getCandidateVehicleInfo,
-  getCandidateEducation,
-  getCandidateExperiences,
-  getCandidateProjects,
-  getCandidateSkills,
-  mockData
-} from '../data/mockData';
 import { 
   candidatePersonalFields, 
   experienceFormFields, 
@@ -29,13 +18,14 @@ import {
 } from '../config/formFields';
 import { 
   candidateValidationSchema, 
-  experienceValidationSchema 
+  experienceValidationSchema,
+  educationValidationSchema,
+  projectValidationSchema
 } from '../utils/validation';
 
 const CandidateProfile = () => {
   const { user } = useAuth();
   const { success, error } = useNotification();
-  const { update, create, remove, isLoading } = useCRUD('candidate', user);
   const [activeTab, setActiveTab] = useState('personal');
   const [editMode, setEditMode] = useState({});
   const [showEditModal, setShowEditModal] = useState(false);
@@ -44,11 +34,13 @@ const CandidateProfile = () => {
   const [editingType, setEditingType] = useState(null);
   const [itemToDelete, setItemToDelete] = useState(null);
   const [deleteType, setDeleteType] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [profileData, setProfileData] = useState({
-    personal: null,
-    family: null,
-    bank: null,
-    vehicle: null,
+    basicInfo: null,
+    personalInfo: null,
+    familyInfo: null,
+    bankInfo: null,
+    vehicleInfo: null,
     education: [],
     experience: [],
     projects: [],
@@ -61,40 +53,135 @@ const CandidateProfile = () => {
     vehicle: {}
   });
 
+  // Helper function to format date for HTML date input (YYYY-MM-DD)
+  const formatDateForInput = (dateString) => {
+    if (!dateString || dateString === 'null' || dateString === 'undefined') {
+      return '';
+    }
+    
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) {
+        return '';
+      }
+      
+      // Format as YYYY-MM-DD for HTML date input
+      return date.toISOString().split('T')[0];
+    } catch (error) {
+      console.warn('Error formatting date:', error);
+      return '';
+    }
+  };
+
+  // Load complete profile data
+  const loadProfileData = async () => {
+    try {
+      setIsLoading(true);
+      
+      // Try to get complete profile first
+      try {
+        const response = await candidateAPI.getCompleteProfile();
+        
+        if (response.success) {
+          setProfileData(response.data);
+          
+          // Initialize form data
+          setFormData({
+            personal: { 
+              ...response.data.basicInfo, 
+              ...response.data.personalInfo 
+            },
+            family: response.data.familyInfo || {},
+            bank: response.data.bankInfo || {},
+            vehicle: response.data.vehicleInfo || {}
+          });
+          return; // Success, exit early
+        }
+      } catch (completeProfileError) {
+        console.warn('Complete profile failed, trying basic profile:', completeProfileError.message);
+        
+        // If complete profile fails, fall back to basic profile
+        try {
+          const basicResponse = await candidateAPI.getProfile();
+          
+          if (basicResponse.success) {
+            // Map the basic response to our expected structure
+            const basicData = basicResponse.data;
+            setProfileData({
+              basicInfo: basicData.basicInfo || user,
+              personalInfo: basicData.personalInfo || null,
+              familyInfo: null,
+              bankInfo: null,
+              vehicleInfo: null,
+              education: basicData.education || [],
+              experience: basicData.experience || [],
+              projects: [],
+              skills: basicData.skills || []
+            });
+            
+            // Initialize form data
+            setFormData({
+              personal: { 
+                ...user, 
+                ...basicData.personalInfo 
+              },
+              family: {},
+              bank: {},
+              vehicle: {}
+            });
+            return;
+          }
+        } catch (basicProfileError) {
+          console.error('Basic profile also failed:', basicProfileError.message);
+          throw basicProfileError;
+        }
+      }
+      
+    } catch (err) {
+      console.error('Error loading profile:', err);
+      
+      // Show user-friendly error message
+      if (err.message.includes('timeout') || err.message.includes('DATABASE_TIMEOUT')) {
+        error('Database connection timeout. Please check your internet connection and try again.');
+      } else {
+        error('Failed to load profile data. Please try again.');
+      }
+      
+      // Set default empty state
+      setProfileData({
+        basicInfo: user || null,
+        personalInfo: null,
+        familyInfo: null,
+        bankInfo: null,
+        vehicleInfo: null,
+        education: [],
+        experience: [],
+        projects: [],
+        skills: []
+      });
+      
+      setFormData({
+        personal: user || {},
+        family: {},
+        bank: {},
+        vehicle: {}
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (user?.id) {
-      // Load all profile data
-      const personal = getCandidatePersonalInfo(user.id);
-      const family = getCandidateFamilyInfo(user.id);
-      const bank = getCandidateBankInfo(user.id);
-      const vehicle = getCandidateVehicleInfo(user.id);
-      
-      setProfileData({
-        personal,
-        family,
-        bank,
-        vehicle,
-        education: getCandidateEducation(user.id),
-        experience: getCandidateExperiences(user.id),
-        projects: getCandidateProjects(user.id),
-        skills: getCandidateSkills(user.id)
-      });
-
-      // Initialize form data
-      setFormData({
-        personal: { ...user, ...personal },
-        family: family || {},
-        bank: bank || {},
-        vehicle: vehicle || {}
-      });
+      loadProfileData();
     }
   }, [user]);
 
   // Edit functionality methods
   const handleEditPersonalInfo = () => {
     const personalData = {
-      ...user,
-      ...profileData.personal
+      ...profileData.basicInfo,
+      ...profileData.personalInfo
     };
     setEditingItem(personalData);
     setEditingType('personal');
@@ -160,129 +247,128 @@ const CandidateProfile = () => {
 
   const handleSaveItem = async (formData) => {
     try {
+      setIsLoading(true);
+      
       if (editingType === 'personal') {
-        // Update main candidate record
-        await update(user.id, formData);
+        // Update basic info - filter out undefined values
+        const basicProfileData = {
+          firstName: formData.firstName || formData.first_name,
+          lastName: formData.lastName || formData.last_name,
+          phone: formData.phone,
+          currentDesignation: formData.currentDesignation || formData.current_designation,
+          currentCompany: formData.currentCompany || formData.current_company,
+          portfolioUrl: formData.portfolioUrl || formData.portfolio_url || '',
+          linkedinUrl: formData.linkedinUrl || formData.linkedin_url || ''
+        };
         
-        // Update personal info if exists, otherwise create
-        if (profileData.personal) {
-          mockData.candidate_personal_info = mockData.candidate_personal_info.map(info =>
-            info.candidate_id === user.id ? { ...info, ...formData } : info
-          );
-        } else {
-          mockData.candidate_personal_info.push({
-            id: Date.now(),
-            candidate_id: user.id,
-            ...formData,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          });
-        }
+        // Remove undefined values
+        Object.keys(basicProfileData).forEach(key => {
+          if (basicProfileData[key] === undefined) {
+            delete basicProfileData[key];
+          }
+        });
         
-        setProfileData(prev => ({
-          ...prev,
-          personal: { ...prev.personal, ...formData }
-        }));
+        await candidateAPI.updateBasicProfile(basicProfileData);
+        
+        // Update personal info - filter out undefined values and handle dates
+        const personalInfoData = {
+          dateOfBirth: formData.dateOfBirth || formData.date_of_birth || '',
+          religion: formData.religion || '',
+          cnicNo: formData.cnicNo || formData.cnic_no || '',
+          cnicIssueDate: formData.cnicIssueDate || formData.cnic_issue_date || '',
+          cnicExpiryDate: formData.cnicExpiryDate || formData.cnic_expiry_date || '',
+          homeTown: formData.homeTown || formData.home_town || '',
+          city: formData.city || '',
+          country: formData.country || '',
+          postalCode: formData.postalCode || formData.postal_code || ''
+        };
+        
+        // Convert empty strings to null for date fields
+        ['dateOfBirth', 'cnicIssueDate', 'cnicExpiryDate'].forEach(field => {
+          if (personalInfoData[field] === '' || personalInfoData[field] === 'null' || personalInfoData[field] === 'undefined') {
+            personalInfoData[field] = null;
+          }
+        });
+        
+        // Remove undefined values
+        Object.keys(personalInfoData).forEach(key => {
+          if (personalInfoData[key] === undefined) {
+            delete personalInfoData[key];
+          }
+        });
+        
+        await candidateAPI.updatePersonalInfo(personalInfoData);
         
         success('Personal information updated successfully');
       } else if (editingType === 'experience') {
-        if (editingItem.id) {
-          // Update existing experience
-          mockData.candidate_experiences = mockData.candidate_experiences.map(exp =>
-            exp.id === editingItem.id ? { ...exp, ...formData, updated_at: new Date().toISOString() } : exp
-          );
-          
-          setProfileData(prev => ({
-            ...prev,
-            experience: prev.experience.map(exp => 
-              exp.id === editingItem.id ? { ...exp, ...formData } : exp
-            )
-          }));
-        } else {
-          // Add new experience
-          const newExperience = {
-            id: Date.now(),
-            candidate_id: user.id,
-            ...formData,
-            created_at: new Date().toISOString()
-          };
-          
-          mockData.candidate_experiences.push(newExperience);
-          setProfileData(prev => ({
-            ...prev,
-            experience: [...prev.experience, newExperience]
-          }));
-        }
+        // Handle date fields for experience
+        const experienceData = { ...formData };
+        ['start_date', 'end_date'].forEach(field => {
+          if (experienceData[field] === '' || experienceData[field] === 'null' || experienceData[field] === 'undefined') {
+            experienceData[field] = null;
+          }
+        });
         
+        if (editingItem.id) {
+          await candidateAPI.updateExperience(editingItem.id, experienceData);
+        } else {
+          await candidateAPI.addExperience(experienceData);
+        }
         success('Work experience saved successfully');
       } else if (editingType === 'education') {
-        if (editingItem.id) {
-          // Update existing education
-          mockData.candidate_education = mockData.candidate_education.map(edu =>
-            edu.id === editingItem.id ? { ...edu, ...formData, updated_at: new Date().toISOString() } : edu
-          );
-          
-          setProfileData(prev => ({
-            ...prev,
-            education: prev.education.map(edu => 
-              edu.id === editingItem.id ? { ...edu, ...formData } : edu
-            )
-          }));
-        } else {
-          // Add new education
-          const newEducation = {
-            id: Date.now(),
-            candidate_id: user.id,
-            ...formData,
-            created_at: new Date().toISOString()
-          };
-          
-          mockData.candidate_education.push(newEducation);
-          setProfileData(prev => ({
-            ...prev,
-            education: [...prev.education, newEducation]
-          }));
-        }
+        // Handle date fields for education
+        const educationData = { ...formData };
+        ['start_date', 'end_date'].forEach(field => {
+          if (educationData[field] === '' || educationData[field] === 'null' || educationData[field] === 'undefined') {
+            educationData[field] = null;
+          }
+        });
         
+        if (editingItem.id) {
+          await candidateAPI.updateEducation(editingItem.id, educationData);
+        } else {
+          await candidateAPI.addEducation(educationData);
+        }
         success('Education information saved successfully');
       } else if (editingType === 'project') {
-        if (editingItem.id) {
-          // Update existing project
-          mockData.candidate_projects = mockData.candidate_projects.map(proj =>
-            proj.id === editingItem.id ? { ...proj, ...formData, updated_at: new Date().toISOString() } : proj
-          );
-          
-          setProfileData(prev => ({
-            ...prev,
-            projects: prev.projects.map(proj => 
-              proj.id === editingItem.id ? { ...proj, ...formData } : proj
-            )
-          }));
-        } else {
-          // Add new project
-          const newProject = {
-            id: Date.now(),
-            candidate_id: user.id,
-            ...formData,
-            created_at: new Date().toISOString()
-          };
-          
-          mockData.candidate_projects.push(newProject);
-          setProfileData(prev => ({
-            ...prev,
-            projects: [...prev.projects, newProject]
-          }));
-        }
+        // Handle date fields for projects
+        const projectData = { ...formData };
+        ['start_date', 'end_date'].forEach(field => {
+          if (projectData[field] === '' || projectData[field] === 'null' || projectData[field] === 'undefined') {
+            projectData[field] = null;
+          }
+        });
         
+        if (editingItem.id) {
+          await candidateAPI.updateProject(editingItem.id, projectData);
+        } else {
+          await candidateAPI.addProject(projectData);
+        }
         success('Project information saved successfully');
       }
+      
+      // Reload profile data
+      await loadProfileData();
       
       setShowEditModal(false);
       setEditingItem(null);
       setEditingType(null);
     } catch (err) {
-      error(`Failed to save: ${err.message}`);
+      console.error('Save error:', err);
+      
+      // Handle specific error types
+      if (err.message.includes('Database connection error') || err.message.includes('Authentication failed due to database')) {
+        error('Database connection issue. Please check your internet connection and try again in a moment.');
+      } else if (err.message.includes('timeout')) {
+        error('Request timed out. Please try again.');
+      } else if (err.status === 401) {
+        error('Authentication expired. Please refresh the page and try again.');
+      } else {
+        error(`Failed to save: ${err.message}`);
+      }
       throw err;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -297,31 +383,30 @@ const CandidateProfile = () => {
     if (!itemToDelete || !deleteType) return;
 
     try {
+      setIsLoading(true);
+      
       if (deleteType === 'experience') {
-        mockData.candidate_experiences = mockData.candidate_experiences.filter(exp => exp.id !== itemToDelete.id);
-        setProfileData(prev => ({
-          ...prev,
-          experience: prev.experience.filter(exp => exp.id !== itemToDelete.id)
-        }));
+        await candidateAPI.deleteExperience(itemToDelete.id);
         success('Work experience deleted successfully');
       } else if (deleteType === 'education') {
-        mockData.candidate_education = mockData.candidate_education.filter(edu => edu.id !== itemToDelete.id);
-        setProfileData(prev => ({
-          ...prev,
-          education: prev.education.filter(edu => edu.id !== itemToDelete.id)
-        }));
+        await candidateAPI.deleteEducation(itemToDelete.id);
         success('Education record deleted successfully');
       } else if (deleteType === 'projects') {
-        mockData.candidate_projects = mockData.candidate_projects.filter(proj => proj.id !== itemToDelete.id);
-        setProfileData(prev => ({
-          ...prev,
-          projects: prev.projects.filter(proj => proj.id !== itemToDelete.id)
-        }));
+        await candidateAPI.deleteProject(itemToDelete.id);
         success('Project deleted successfully');
       }
+      
+      // Reload profile data
+      await loadProfileData();
+      
+      setShowDeleteModal(false);
+      setItemToDelete(null);
+      setDeleteType(null);
     } catch (err) {
       error(`Failed to delete: ${err.message}`);
       throw err;
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -358,13 +443,13 @@ const CandidateProfile = () => {
         return {
           title: editingItem?.id ? 'Edit Education' : 'Add Education',
           fields: educationFormFields,
-          validationSchema: {}
+          validationSchema: educationValidationSchema
         };
       case 'project':
         return {
           title: editingItem?.id ? 'Edit Project' : 'Add Project',
           fields: projectFormFields,
-          validationSchema: {}
+          validationSchema: projectValidationSchema
         };
       default:
         return { title: '', fields: [], validationSchema: {} };
@@ -382,12 +467,25 @@ const CandidateProfile = () => {
       if (section === 'personal') {
         setFormData(prev => ({
           ...prev,
-          personal: { ...user, ...profileData.personal }
+          personal: { 
+            ...profileData.basicInfo, 
+            ...profileData.personalInfo 
+          }
         }));
-      } else {
+      } else if (section === 'family') {
         setFormData(prev => ({
           ...prev,
-          [section]: profileData[section] || {}
+          family: profileData.familyInfo || {}
+        }));
+      } else if (section === 'bank') {
+        setFormData(prev => ({
+          ...prev,
+          bank: profileData.bankInfo || {}
+        }));
+      } else if (section === 'vehicle') {
+        setFormData(prev => ({
+          ...prev,
+          vehicle: profileData.vehicleInfo || {}
         }));
       }
     }
@@ -405,91 +503,94 @@ const CandidateProfile = () => {
 
   const handleSaveInlineEdit = async (section) => {
     try {
+      setIsLoading(true);
       const dataToSave = formData[section];
       
       if (section === 'personal') {
-        // Update main candidate record
-        await update(user.id, dataToSave);
+        // Update basic info - filter out undefined values
+        const basicProfileData = {
+          firstName: dataToSave.first_name,
+          lastName: dataToSave.last_name,
+          phone: dataToSave.phone,
+          currentDesignation: dataToSave.current_designation,
+          currentCompany: dataToSave.current_company,
+          portfolioUrl: dataToSave.portfolio_url || '',
+          linkedinUrl: dataToSave.linkedin_url || ''
+        };
         
-        // Update or create personal info
-        if (profileData.personal) {
-          mockData.candidate_personal_info = mockData.candidate_personal_info.map(info =>
-            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
-          );
-        } else {
-          mockData.candidate_personal_info.push({
-            id: Date.now(),
-            candidate_id: user.id,
-            ...dataToSave,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          });
-        }
+        // Remove undefined values
+        Object.keys(basicProfileData).forEach(key => {
+          if (basicProfileData[key] === undefined) {
+            delete basicProfileData[key];
+          }
+        });
         
-        setProfileData(prev => ({
-          ...prev,
-          personal: { ...prev.personal, ...dataToSave }
-        }));
+        await candidateAPI.updateBasicProfile(basicProfileData);
+        
+        // Update personal info - filter out undefined values and handle dates
+        const personalInfoData = {
+          dateOfBirth: dataToSave.date_of_birth || '',
+          religion: dataToSave.religion || '',
+          cnicNo: dataToSave.cnic_no || '',
+          cnicIssueDate: dataToSave.cnic_issue_date || '',
+          cnicExpiryDate: dataToSave.cnic_expiry_date || '',
+          homeTown: dataToSave.home_town || '',
+          city: dataToSave.city || '',
+          country: dataToSave.country || '',
+          postalCode: dataToSave.postal_code || ''
+        };
+        
+        // Convert empty strings to null for date fields
+        ['dateOfBirth', 'cnicIssueDate', 'cnicExpiryDate'].forEach(field => {
+          if (personalInfoData[field] === '' || personalInfoData[field] === 'null' || personalInfoData[field] === 'undefined') {
+            personalInfoData[field] = null;
+          }
+        });
+        
+        // Remove undefined values
+        Object.keys(personalInfoData).forEach(key => {
+          if (personalInfoData[key] === undefined) {
+            delete personalInfoData[key];
+          }
+        });
+        
+        await candidateAPI.updatePersonalInfo(personalInfoData);
       } else if (section === 'family') {
-        if (profileData.family) {
-          mockData.candidate_family_info = mockData.candidate_family_info.map(info =>
-            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
-          );
-        } else {
-          mockData.candidate_family_info.push({
-            id: Date.now(),
-            candidate_id: user.id,
-            ...dataToSave,
-            created_at: new Date().toISOString()
-          });
-        }
-        
-        setProfileData(prev => ({
-          ...prev,
-          family: { ...prev.family, ...dataToSave }
-        }));
+        await candidateAPI.updateFamilyInfo({
+          fatherName: dataToSave.father_name,
+          fatherContactNo: dataToSave.father_contact_no,
+          fatherOccupation: dataToSave.father_occupation,
+          fatherCnicNo: dataToSave.father_cnic_no,
+          motherName: dataToSave.mother_name,
+          motherContactNo: dataToSave.mother_contact_no,
+          motherOccupation: dataToSave.mother_occupation,
+          motherCnicNo: dataToSave.mother_cnic_no
+        });
       } else if (section === 'bank') {
-        if (profileData.bank) {
-          mockData.candidate_bank_info = mockData.candidate_bank_info.map(info =>
-            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
-          );
-        } else {
-          mockData.candidate_bank_info.push({
-            id: Date.now(),
-            candidate_id: user.id,
-            ...dataToSave,
-            created_at: new Date().toISOString()
-          });
-        }
-        
-        setProfileData(prev => ({
-          ...prev,
-          bank: { ...prev.bank, ...dataToSave }
-        }));
+        await candidateAPI.updateBankInfo({
+          accountTitle: dataToSave.account_title,
+          bankName: dataToSave.bank_name,
+          bankAccountNo: dataToSave.bank_account_no,
+          branchCode: dataToSave.branch_code,
+          bankAddress: dataToSave.bank_address
+        });
       } else if (section === 'vehicle') {
-        if (profileData.vehicle) {
-          mockData.candidate_vehicle_info = mockData.candidate_vehicle_info.map(info =>
-            info.candidate_id === user.id ? { ...info, ...dataToSave, updated_at: new Date().toISOString() } : info
-          );
-        } else {
-          mockData.candidate_vehicle_info.push({
-            id: Date.now(),
-            candidate_id: user.id,
-            ...dataToSave,
-            created_at: new Date().toISOString()
-          });
-        }
-        
-        setProfileData(prev => ({
-          ...prev,
-          vehicle: { ...prev.vehicle, ...dataToSave }
-        }));
+        await candidateAPI.updateVehicleInfo({
+          vehicleType: dataToSave.vehicle_type,
+          vehicleNo: dataToSave.vehicle_no,
+          licenseNo: dataToSave.license_no
+        });
       }
+      
+      // Reload profile data
+      await loadProfileData();
       
       setEditMode(prev => ({ ...prev, [section]: false }));
       success(`${section.charAt(0).toUpperCase() + section.slice(1)} information updated successfully`);
     } catch (err) {
       error(`Failed to update ${section} information: ${err.message}`);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -497,11 +598,12 @@ const CandidateProfile = () => {
     let completed = 0;
     let total = 8;
 
-    if (user?.first_name && user?.last_name && user?.email && user?.phone) completed++;
-    if (profileData.personal) completed++;
-    if (profileData.family) completed++;
-    if (profileData.bank) completed++;
-    if (profileData.vehicle) completed++;
+    if (profileData.basicInfo?.first_name && profileData.basicInfo?.last_name && 
+        profileData.basicInfo?.email && profileData.basicInfo?.phone) completed++;
+    if (profileData.personalInfo) completed++;
+    if (profileData.familyInfo) completed++;
+    if (profileData.bankInfo) completed++;
+    if (profileData.vehicleInfo) completed++;
     if (profileData.education.length > 0) completed++;
     if (profileData.experience.length > 0) completed++;
     if (profileData.projects.length > 0) completed++;
@@ -537,7 +639,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">First Name</label>
           <input
             type="text"
-            value={editMode.personal ? (formData.personal?.first_name || '') : (user?.first_name || '')}
+            value={editMode.personal ? (formData.personal?.first_name || '') : (profileData.basicInfo?.first_name || '')}
             onChange={(e) => handleInputChange('personal', 'first_name', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -547,7 +649,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Last Name</label>
           <input
             type="text"
-            value={editMode.personal ? (formData.personal?.last_name || '') : (user?.last_name || '')}
+            value={editMode.personal ? (formData.personal?.last_name || '') : (profileData.basicInfo?.last_name || '')}
             onChange={(e) => handleInputChange('personal', 'last_name', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -557,7 +659,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
           <input
             type="email"
-            value={editMode.personal ? (formData.personal?.email || '') : (user?.email || '')}
+            value={editMode.personal ? (formData.personal?.email || '') : (profileData.basicInfo?.email || '')}
             onChange={(e) => handleInputChange('personal', 'email', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -567,7 +669,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Phone</label>
           <input
             type="tel"
-            value={editMode.personal ? (formData.personal?.phone || '') : (user?.phone || '')}
+            value={editMode.personal ? (formData.personal?.phone || '') : (profileData.basicInfo?.phone || '')}
             onChange={(e) => handleInputChange('personal', 'phone', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -577,7 +679,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Date of Birth</label>
           <input
             type="date"
-            value={editMode.personal ? (formData.personal?.date_of_birth || '') : (profileData.personal?.date_of_birth || '')}
+            value={editMode.personal ? formatDateForInput(formData.personal?.date_of_birth) : formatDateForInput(profileData.personalInfo?.date_of_birth)}
             onChange={(e) => handleInputChange('personal', 'date_of_birth', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -587,7 +689,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">CNIC Number</label>
           <input
             type="text"
-            value={editMode.personal ? (formData.personal?.cnic_no || '') : (profileData.personal?.cnic_no || '')}
+            value={editMode.personal ? (formData.personal?.cnic_no || '') : (profileData.personalInfo?.cnic_no || '')}
             onChange={(e) => handleInputChange('personal', 'cnic_no', e.target.value)}
             disabled={!editMode.personal}
             placeholder="12345-6789012-3"
@@ -598,7 +700,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">City</label>
           <input
             type="text"
-            value={editMode.personal ? (formData.personal?.city || '') : (profileData.personal?.city || '')}
+            value={editMode.personal ? (formData.personal?.city || '') : (profileData.personalInfo?.city || '')}
             onChange={(e) => handleInputChange('personal', 'city', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -608,7 +710,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Country</label>
           <input
             type="text"
-            value={editMode.personal ? (formData.personal?.country || '') : (profileData.personal?.country || '')}
+            value={editMode.personal ? (formData.personal?.country || '') : (profileData.personalInfo?.country || '')}
             onChange={(e) => handleInputChange('personal', 'country', e.target.value)}
             disabled={!editMode.personal}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -658,7 +760,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Name</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.father_name || '') : (profileData.family?.father_name || '')}
+                value={editMode.family ? (formData.family?.father_name || '') : (profileData.familyInfo?.father_name || '')}
                 onChange={(e) => handleInputChange('family', 'father_name', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -668,7 +770,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Contact</label>
               <input
                 type="tel"
-                value={editMode.family ? (formData.family?.father_contact_no || '') : (profileData.family?.father_contact_no || '')}
+                value={editMode.family ? (formData.family?.father_contact_no || '') : (profileData.familyInfo?.father_contact_no || '')}
                 onChange={(e) => handleInputChange('family', 'father_contact_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -678,7 +780,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's Occupation</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.father_occupation || '') : (profileData.family?.father_occupation || '')}
+                value={editMode.family ? (formData.family?.father_occupation || '') : (profileData.familyInfo?.father_occupation || '')}
                 onChange={(e) => handleInputChange('family', 'father_occupation', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -688,7 +790,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Father's CNIC</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.father_cnic_no || '') : (profileData.family?.father_cnic_no || '')}
+                value={editMode.family ? (formData.family?.father_cnic_no || '') : (profileData.familyInfo?.father_cnic_no || '')}
                 onChange={(e) => handleInputChange('family', 'father_cnic_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -704,7 +806,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Name</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.mother_name || '') : (profileData.family?.mother_name || '')}
+                value={editMode.family ? (formData.family?.mother_name || '') : (profileData.familyInfo?.mother_name || '')}
                 onChange={(e) => handleInputChange('family', 'mother_name', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -714,7 +816,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Contact</label>
               <input
                 type="tel"
-                value={editMode.family ? (formData.family?.mother_contact_no || '') : (profileData.family?.mother_contact_no || '')}
+                value={editMode.family ? (formData.family?.mother_contact_no || '') : (profileData.familyInfo?.mother_contact_no || '')}
                 onChange={(e) => handleInputChange('family', 'mother_contact_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -724,7 +826,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's Occupation</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.mother_occupation || '') : (profileData.family?.mother_occupation || '')}
+                value={editMode.family ? (formData.family?.mother_occupation || '') : (profileData.familyInfo?.mother_occupation || '')}
                 onChange={(e) => handleInputChange('family', 'mother_occupation', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -734,7 +836,7 @@ const CandidateProfile = () => {
               <label className="block text-sm font-medium text-slate-700 mb-2">Mother's CNIC</label>
               <input
                 type="text"
-                value={editMode.family ? (formData.family?.mother_cnic_no || '') : (profileData.family?.mother_cnic_no || '')}
+                value={editMode.family ? (formData.family?.mother_cnic_no || '') : (profileData.familyInfo?.mother_cnic_no || '')}
                 onChange={(e) => handleInputChange('family', 'mother_cnic_no', e.target.value)}
                 disabled={!editMode.family}
                 className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -771,45 +873,62 @@ const CandidateProfile = () => {
         <h3 className="text-lg font-semibold text-slate-900">Education</h3>
         <button 
           onClick={handleAddEducation}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+          disabled={isLoading}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
         >
           <FaPlus />
           Add Education
         </button>
       </div>
 
-      <div className="space-y-4">
-        {profileData.education.map((edu, index) => (
-          <div key={edu.id} className="p-4 border border-slate-200 rounded-lg">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h4 className="font-semibold text-slate-900">{edu.class}</h4>
-                <p className="text-slate-600">{edu.institute_name}</p>
-                <p className="text-sm text-slate-500">
-                  {new Date(edu.start_date).getFullYear()} - {new Date(edu.end_date).getFullYear()}
-                </p>
-                <p className="text-sm text-slate-500">
-                  Marks: {edu.marks_obtained}/{edu.total_marks}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button 
-                  onClick={() => handleEditEducation(edu)}
-                  className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
-                >
-                  <FaEdit />
-                </button>
-                <button 
-                  onClick={() => handleDeleteItem('education', edu.id)}
-                  className="p-2 text-slate-400 hover:text-red-600 transition-colors"
-                >
-                  <FaTrash />
-                </button>
-              </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          <span className="ml-2 text-slate-600">Loading education...</span>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {profileData.education.length === 0 ? (
+            <div className="text-center py-8 text-slate-500">
+              <FaGraduationCap className="mx-auto h-12 w-12 text-slate-300 mb-4" />
+              <p>No education records found. Add your first education record!</p>
             </div>
-          </div>
-        ))}
-      </div>
+          ) : (
+            profileData.education.map((edu, index) => (
+              <div key={edu.id} className="p-4 border border-slate-200 rounded-lg">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-slate-900">{edu.class}</h4>
+                    <p className="text-slate-600">{edu.institute_name}</p>
+                    <p className="text-sm text-slate-500">
+                      {new Date(edu.start_date).getFullYear()} - {new Date(edu.end_date).getFullYear()}
+                    </p>
+                    <p className="text-sm text-slate-500">
+                      Marks: {edu.marks_obtained}/{edu.total_marks}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => handleEditEducation(edu)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-indigo-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaEdit />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteItem('education', edu.id)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaTrash />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -819,45 +938,62 @@ const CandidateProfile = () => {
         <h3 className="text-lg font-semibold text-slate-900">Work Experience</h3>
         <button 
           onClick={handleAddExperience}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+          disabled={isLoading}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
         >
           <FaPlus />
           Add Experience
         </button>
       </div>
 
-      <div className="space-y-4">
-        {profileData.experience.map((exp, index) => (
-          <div key={exp.id} className="p-4 border border-slate-200 rounded-lg">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h4 className="font-semibold text-slate-900">{exp.job_title}</h4>
-                <p className="text-slate-600">{exp.company_name}</p>
-                <p className="text-sm text-slate-500">{exp.location}</p>
-                <p className="text-sm text-slate-500">
-                  {new Date(exp.start_date).toLocaleDateString()} - 
-                  {exp.is_current_job ? ' Present' : ` ${new Date(exp.end_date).toLocaleDateString()}`}
-                </p>
-                <p className="text-sm text-slate-600 mt-2">{exp.description}</p>
-              </div>
-              <div className="flex gap-2">
-                <button 
-                  onClick={() => handleEditExperience(exp)}
-                  className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
-                >
-                  <FaEdit />
-                </button>
-                <button 
-                  onClick={() => handleDeleteItem('experience', exp.id)}
-                  className="p-2 text-slate-400 hover:text-red-600 transition-colors"
-                >
-                  <FaTrash />
-                </button>
-              </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          <span className="ml-2 text-slate-600">Loading experience...</span>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {profileData.experience.length === 0 ? (
+            <div className="text-center py-8 text-slate-500">
+              <FaBriefcase className="mx-auto h-12 w-12 text-slate-300 mb-4" />
+              <p>No work experience found. Add your first work experience!</p>
             </div>
-          </div>
-        ))}
-      </div>
+          ) : (
+            profileData.experience.map((exp, index) => (
+              <div key={exp.id} className="p-4 border border-slate-200 rounded-lg">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-slate-900">{exp.job_title}</h4>
+                    <p className="text-slate-600">{exp.company_name}</p>
+                    <p className="text-sm text-slate-500">{exp.location}</p>
+                    <p className="text-sm text-slate-500">
+                      {new Date(exp.start_date).toLocaleDateString()} - 
+                      {exp.is_current_job ? ' Present' : ` ${new Date(exp.end_date).toLocaleDateString()}`}
+                    </p>
+                    <p className="text-sm text-slate-600 mt-2">{exp.description}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => handleEditExperience(exp)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-indigo-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaEdit />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteItem('experience', exp.id)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaTrash />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -867,47 +1003,64 @@ const CandidateProfile = () => {
         <h3 className="text-lg font-semibold text-slate-900">Projects</h3>
         <button 
           onClick={handleAddProject}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+          disabled={isLoading}
+          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
         >
           <FaPlus />
           Add Project
         </button>
       </div>
 
-      <div className="space-y-4">
-        {profileData.projects.map((project, index) => (
-          <div key={project.id} className="p-4 border border-slate-200 rounded-lg">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <h4 className="font-semibold text-slate-900">{project.project_title}</h4>
-                {project.project_url && (
-                  <a href={project.project_url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-sm">
-                    View Project →
-                  </a>
-                )}
-                <p className="text-sm text-slate-500 mt-1">
-                  {new Date(project.start_date).toLocaleDateString()} - {new Date(project.end_date).toLocaleDateString()}
-                </p>
-                <p className="text-sm text-slate-600 mt-2">{project.description}</p>
-              </div>
-              <div className="flex gap-2">
-                <button 
-                  onClick={() => handleEditProject(project)}
-                  className="p-2 text-slate-400 hover:text-indigo-600 transition-colors"
-                >
-                  <FaEdit />
-                </button>
-                <button 
-                  onClick={() => handleDeleteItem('projects', project.id)}
-                  className="p-2 text-slate-400 hover:text-red-600 transition-colors"
-                >
-                  <FaTrash />
-                </button>
-              </div>
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          <span className="ml-2 text-slate-600">Loading projects...</span>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {profileData.projects.length === 0 ? (
+            <div className="text-center py-8 text-slate-500">
+              <FaProjectDiagram className="mx-auto h-12 w-12 text-slate-300 mb-4" />
+              <p>No projects found. Add your first project!</p>
             </div>
-          </div>
-        ))}
-      </div>
+          ) : (
+            profileData.projects.map((project, index) => (
+              <div key={project.id} className="p-4 border border-slate-200 rounded-lg">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-slate-900">{project.project_title}</h4>
+                    {project.project_url && (
+                      <a href={project.project_url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-sm">
+                        View Project →
+                      </a>
+                    )}
+                    <p className="text-sm text-slate-500 mt-1">
+                      {new Date(project.start_date).toLocaleDateString()} - {new Date(project.end_date).toLocaleDateString()}
+                    </p>
+                    <p className="text-sm text-slate-600 mt-2">{project.description}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <button 
+                      onClick={() => handleEditProject(project)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-indigo-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaEdit />
+                    </button>
+                    <button 
+                      onClick={() => handleDeleteItem('projects', project.id)}
+                      disabled={isLoading}
+                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                    >
+                      <FaTrash />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -929,7 +1082,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Account Title</label>
           <input
             type="text"
-            value={editMode.bank ? (formData.bank?.account_title || '') : (profileData.bank?.account_title || '')}
+            value={editMode.bank ? (formData.bank?.account_title || '') : (profileData.bankInfo?.account_title || '')}
             onChange={(e) => handleInputChange('bank', 'account_title', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -939,7 +1092,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Bank Name</label>
           <input
             type="text"
-            value={editMode.bank ? (formData.bank?.bank_name || '') : (profileData.bank?.bank_name || '')}
+            value={editMode.bank ? (formData.bank?.bank_name || '') : (profileData.bankInfo?.bank_name || '')}
             onChange={(e) => handleInputChange('bank', 'bank_name', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -949,7 +1102,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Account Number</label>
           <input
             type="text"
-            value={editMode.bank ? (formData.bank?.bank_account_no || '') : (profileData.bank?.bank_account_no || '')}
+            value={editMode.bank ? (formData.bank?.bank_account_no || '') : (profileData.bankInfo?.bank_account_no || '')}
             onChange={(e) => handleInputChange('bank', 'bank_account_no', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -959,7 +1112,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Branch Code</label>
           <input
             type="text"
-            value={editMode.bank ? (formData.bank?.branch_code || '') : (profileData.bank?.branch_code || '')}
+            value={editMode.bank ? (formData.bank?.branch_code || '') : (profileData.bankInfo?.branch_code || '')}
             onChange={(e) => handleInputChange('bank', 'branch_code', e.target.value)}
             disabled={!editMode.bank}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -968,7 +1121,7 @@ const CandidateProfile = () => {
         <div className="md:col-span-2">
           <label className="block text-sm font-medium text-slate-700 mb-2">Bank Address</label>
           <textarea
-            value={editMode.bank ? (formData.bank?.bank_address || '') : (profileData.bank?.bank_address || '')}
+            value={editMode.bank ? (formData.bank?.bank_address || '') : (profileData.bankInfo?.bank_address || '')}
             onChange={(e) => handleInputChange('bank', 'bank_address', e.target.value)}
             disabled={!editMode.bank}
             rows={3}
@@ -1015,7 +1168,7 @@ const CandidateProfile = () => {
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Vehicle Type</label>
           <select
-            value={editMode.vehicle ? (formData.vehicle?.vehicle_type || '') : (profileData.vehicle?.vehicle_type || '')}
+            value={editMode.vehicle ? (formData.vehicle?.vehicle_type || '') : (profileData.vehicleInfo?.vehicle_type || '')}
             onChange={(e) => handleInputChange('vehicle', 'vehicle_type', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -1031,7 +1184,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Vehicle Number</label>
           <input
             type="text"
-            value={editMode.vehicle ? (formData.vehicle?.vehicle_no || '') : (profileData.vehicle?.vehicle_no || '')}
+            value={editMode.vehicle ? (formData.vehicle?.vehicle_no || '') : (profileData.vehicleInfo?.vehicle_no || '')}
             onChange={(e) => handleInputChange('vehicle', 'vehicle_no', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -1041,7 +1194,7 @@ const CandidateProfile = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">License Number</label>
           <input
             type="text"
-            value={editMode.vehicle ? (formData.vehicle?.license_no || '') : (profileData.vehicle?.license_no || '')}
+            value={editMode.vehicle ? (formData.vehicle?.license_no || '') : (profileData.vehicleInfo?.license_no || '')}
             onChange={(e) => handleInputChange('vehicle', 'license_no', e.target.value)}
             disabled={!editMode.vehicle}
             className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
@@ -1095,95 +1248,104 @@ const CandidateProfile = () => {
 
   return (
     <DashboardLayout title="My Profile">
-      <div className="space-y-6">
-        {/* Profile Completion Banner */}
-        <div className="gradient-primary rounded-xl p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-2xl font-bold mb-2">Profile Completion</h2>
-              <p className="opacity-90">Complete your profile to get better job matches</p>
-            </div>
-            <div className="text-right">
-              <div className="text-4xl font-bold">{completionPercentage}%</div>
-              <div className="text-sm opacity-90">Complete</div>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="w-full bg-white/20 rounded-full h-3">
-              <div 
-                className="bg-white h-3 rounded-full transition-all duration-500"
-                style={{ width: `${completionPercentage}%` }}
-              ></div>
-            </div>
+      {isLoading && !profileData.basicInfo ? (
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+            <p className="text-slate-600">Loading your profile...</p>
           </div>
         </div>
-
-        {/* Profile Tabs */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200">
-          <div className="border-b border-slate-200">
-            <nav className="flex overflow-x-auto">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                      activeTab === tab.id
-                        ? 'border-indigo-500 text-indigo-600'
-                        : 'border-transparent text-slate-500 hover:text-slate-700'
-                    }`}
-                  >
-                    <Icon />
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </nav>
+      ) : (
+        <div className="space-y-6">
+          {/* Profile Completion Banner */}
+          <div className="gradient-primary rounded-xl p-6 text-white">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-2xl font-bold mb-2">Profile Completion</h2>
+                <p className="opacity-90">Complete your profile to get better job matches</p>
+              </div>
+              <div className="text-right">
+                <div className="text-4xl font-bold">{completionPercentage}%</div>
+                <div className="text-sm opacity-90">Complete</div>
+              </div>
+            </div>
+            <div className="mt-4">
+              <div className="w-full bg-white/20 rounded-full h-3">
+                <div 
+                  className="bg-white h-3 rounded-full transition-all duration-500"
+                  style={{ width: `${completionPercentage}%` }}
+                ></div>
+              </div>
+            </div>
           </div>
+
+          {/* Profile Tabs */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+            <div className="border-b border-slate-200">
+              <nav className="flex overflow-x-auto">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center gap-2 px-6 py-4 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                        activeTab === tab.id
+                          ? 'border-indigo-500 text-indigo-600'
+                          : 'border-transparent text-slate-500 hover:text-slate-700'
+                      }`}
+                    >
+                      <Icon />
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </div>
+
+          {/* Tab Content */}
+          {renderTabContent()}
+
+          {/* Edit Modal */}
+          {showEditModal && editingItem && (
+            <EditModal
+              isOpen={showEditModal}
+              onClose={() => {
+                setShowEditModal(false);
+                setEditingItem(null);
+                setEditingType(null);
+              }}
+              onSave={handleSaveItem}
+              title={getModalConfig().title}
+              initialData={editingItem}
+              fields={getModalConfig().fields}
+              validationSchema={getModalConfig().validationSchema}
+              isLoading={isLoading}
+              size="lg"
+            />
+          )}
+
+          {/* Delete Confirmation Modal */}
+          {showDeleteModal && itemToDelete && (
+            <DeleteConfirmationModal
+              isOpen={showDeleteModal}
+              onClose={() => {
+                setShowDeleteModal(false);
+                setItemToDelete(null);
+                setDeleteType(null);
+              }}
+              onConfirm={confirmDeleteItem}
+              title={`Delete ${deleteType === 'experience' ? 'Work Experience' : deleteType === 'education' ? 'Education' : 'Project'}`}
+              message={`Are you sure you want to delete "${getDeleteItemName()}"?`}
+              itemName={getDeleteItemName()}
+              itemType={deleteType}
+              isLoading={isLoading}
+              dangerLevel="low"
+            />
+          )}
         </div>
-
-        {/* Tab Content */}
-        {renderTabContent()}
-
-        {/* Edit Modal */}
-        {showEditModal && editingItem && (
-          <EditModal
-            isOpen={showEditModal}
-            onClose={() => {
-              setShowEditModal(false);
-              setEditingItem(null);
-              setEditingType(null);
-            }}
-            onSave={handleSaveItem}
-            title={getModalConfig().title}
-            initialData={editingItem}
-            fields={getModalConfig().fields}
-            validationSchema={getModalConfig().validationSchema}
-            isLoading={isLoading}
-            size="lg"
-          />
-        )}
-
-        {/* Delete Confirmation Modal */}
-        {showDeleteModal && itemToDelete && (
-          <DeleteConfirmationModal
-            isOpen={showDeleteModal}
-            onClose={() => {
-              setShowDeleteModal(false);
-              setItemToDelete(null);
-              setDeleteType(null);
-            }}
-            onConfirm={confirmDeleteItem}
-            title={`Delete ${deleteType === 'experience' ? 'Work Experience' : deleteType === 'education' ? 'Education' : 'Project'}`}
-            message={`Are you sure you want to delete "${getDeleteItemName()}"?`}
-            itemName={getDeleteItemName()}
-            itemType={deleteType}
-            isLoading={isLoading}
-            dangerLevel="low"
-          />
-        )}
-      </div>
+      )}
     </DashboardLayout>
   );
 };

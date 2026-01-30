@@ -15,6 +15,7 @@ const FormField = ({
   options = [],
   disabled = false,
   className = '',
+  gridClass, // Extract gridClass to prevent it from being passed to DOM
   ...props
 }) => {
   const [showPassword, setShowPassword] = useState(false);

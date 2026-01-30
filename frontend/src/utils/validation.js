@@ -1,5 +1,4 @@
 // Validation utility functions
-import { useState, useCallback } from 'react';
 import * as yup from 'yup';
 
 // frontend/src/utils/validation.js - Complete fixed version
@@ -401,6 +400,139 @@ export const experienceValidationSchema = {
     maxLengthMessage: 'Location must be less than 100 characters'
   },
   description: {
+    maxLength: 1000,
+    maxLengthMessage: 'Description must be less than 1000 characters'
+  }
+};
+
+export const educationValidationSchema = {
+  class: {
+    required: true,
+    message: 'Degree/Qualification is required',
+    maxLength: 100,
+    maxLengthMessage: 'Degree must be less than 100 characters'
+  },
+  institute_name: {
+    required: true,
+    message: 'Institution name is required',
+    maxLength: 100,
+    maxLengthMessage: 'Institution name must be less than 100 characters'
+  },
+  start_date: {
+    required: true,
+    message: 'Start date is required',
+    validate: (value) => {
+      if (!value) return null;
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      return null;
+    }
+  },
+  end_date: {
+    required: true,
+    message: 'End date is required',
+    validate: (value, formData) => {
+      if (!value) return null;
+      
+      // Check if it's a valid date
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      
+      // Check if end date is after start date
+      if (formData?.start_date) {
+        const startDate = new Date(formData.start_date);
+        if (date < startDate) {
+          return 'End date must be after start date';
+        }
+      }
+      return null;
+    }
+  },
+  marks_obtained: {
+    validate: (value) => {
+      if (!value && value !== 0) return null;
+      const num = Number(value);
+      if (isNaN(num)) return 'Marks must be a number';
+      if (num < 0) return 'Marks cannot be negative';
+      return null;
+    }
+  },
+  total_marks: {
+    validate: (value, formData) => {
+      if (!value && value !== 0) return null;
+      const num = Number(value);
+      if (isNaN(num)) return 'Total marks must be a number';
+      if (num < 0) return 'Total marks cannot be negative';
+      
+      // Check if total marks is greater than obtained marks
+      if (formData?.marks_obtained) {
+        const obtainedMarks = Number(formData.marks_obtained);
+        if (num < obtainedMarks) {
+          return 'Total marks must be greater than or equal to obtained marks';
+        }
+      }
+      return null;
+    }
+  }
+};
+
+export const projectValidationSchema = {
+  project_title: {
+    required: true,
+    message: 'Project title is required',
+    maxLength: 100,
+    maxLengthMessage: 'Project title must be less than 100 characters'
+  },
+  start_date: {
+    required: true,
+    message: 'Start date is required',
+    validate: (value) => {
+      if (!value) return null;
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      return null;
+    }
+  },
+  end_date: {
+    validate: (value, formData) => {
+      if (!value) return null;
+      
+      // Check if it's a valid date
+      const date = new Date(value);
+      if (!(date instanceof Date) || isNaN(date)) {
+        return 'Please enter a valid date';
+      }
+      
+      // Check if end date is after start date
+      if (formData?.start_date) {
+        const startDate = new Date(formData.start_date);
+        if (date < startDate) {
+          return 'End date must be after start date';
+        }
+      }
+      return null;
+    }
+  },
+  project_url: {
+    validate: (value) => {
+      if (!value) return null;
+      try {
+        new URL(value);
+        return null;
+      } catch {
+        return 'Please enter a valid URL';
+      }
+    }
+  },
+  description: {
+    required: true,
+    message: 'Project description is required',
     maxLength: 1000,
     maxLengthMessage: 'Description must be less than 1000 characters'
   }

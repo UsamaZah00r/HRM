@@ -45,18 +45,93 @@ const upload = multer({
 router.use(protect);
 router.use(authorize('candidate'));
 
-// Helper function for database queries with timeout
-const queryWithTimeout = async (queryText, params, timeoutMs = 30000) => {
-  const client = await pool.connect();
+// Helper function to convert empty strings to null for date fields
+const processDateField = (dateValue) => {
+  if (!dateValue || dateValue === '' || dateValue === 'null' || dateValue === 'undefined') {
+    return null;
+  }
+  
+  // Check if it's a valid date
+  const date = new Date(dateValue);
+  if (isNaN(date.getTime())) {
+    return null;
+  }
+  
+  return dateValue;
+};
+
+// Helper function to wake up the database (for Neon free tier)
+const wakeUpDatabase = async () => {
   try {
-    // Set timeout for the query
-    await client.query(`SET statement_timeout = ${timeoutMs}`);
-    const result = await client.query(queryText, params);
-    return result;
-  } finally {
-    client.release();
+    console.log('🔄 Attempting to wake up database...');
+    await queryWithTimeout('SELECT 1', [], 5000);
+    console.log('✅ Database is awake');
+    return true;
+  } catch (error) {
+    console.warn('⚠️ Database wake-up failed:', error.message);
+    return false;
   }
 };
+
+// Helper function for database queries with timeout and retry
+const queryWithTimeout = async (queryText, params, timeoutMs = 10000) => {
+  const maxRetries = 2;
+  let lastError;
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    const client = await pool.connect();
+    try {
+      // Set timeout for the query
+      await client.query(`SET statement_timeout = ${timeoutMs}`);
+      const result = await client.query(queryText, params);
+      return result;
+    } catch (error) {
+      lastError = error;
+      console.warn(`Query attempt ${attempt} failed:`, error.message);
+      
+      // If it's a timeout or connection error and we have retries left, wait and retry
+      if (attempt < maxRetries && (
+        error.message.includes('timeout') || 
+        error.message.includes('connect') ||
+        error.code === 'ETIMEDOUT' ||
+        error.code === 'ECONNREFUSED'
+      )) {
+        console.log(`Retrying in ${attempt * 1000}ms...`);
+        await new Promise(resolve => setTimeout(resolve, attempt * 1000));
+        continue;
+      }
+      
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  
+  throw lastError;
+};
+
+// @route   GET /api/candidate/health
+// @desc    Check database connectivity
+// @access  Private (Candidate)
+router.get('/health', async (req, res) => {
+  try {
+    // Simple query to test database connectivity
+    const result = await queryWithTimeout('SELECT 1 as test', [], 2000);
+    
+    res.json({
+      success: true,
+      message: 'Database connection healthy',
+      data: { connected: true }
+    });
+  } catch (error) {
+    console.error('Database health check failed:', error);
+    res.status(503).json({
+      success: false,
+      message: 'Database connection failed',
+      error: error.message
+    });
+  }
+});
 
 // @route   GET /api/candidate/dashboard
 // @desc    Get candidate dashboard data
@@ -214,6 +289,35 @@ router.get('/profile', async (req, res) => {
   }
 });
 
+// @route   GET /api/candidate/test-basic
+// @desc    Test basic profile update (for debugging)
+// @access  Private (Candidate)
+router.get('/test-basic', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+    
+    // Simple test query
+    const result = await queryWithTimeout(
+      'SELECT id, first_name, last_name, email, phone FROM candidates WHERE id = $1',
+      [candidateId],
+      5000
+    );
+    
+    res.json({
+      success: true,
+      message: 'Basic test successful',
+      data: result.rows[0] || null
+    });
+  } catch (error) {
+    console.error('Test basic error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Test failed',
+      error: error.message
+    });
+  }
+});
+
 // @route   PUT /api/candidate/profile/basic
 // @desc    Update candidate basic information
 // @access  Private (Candidate)
@@ -223,14 +327,23 @@ router.put('/profile/basic', [
   body('phone').optional().trim(),
   body('currentDesignation').optional().trim(),
   body('currentCompany').optional().trim(),
-  body('portfolioUrl').optional().isURL(),
-  body('linkedinUrl').optional().isURL()
+  body('portfolioUrl').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return /^https?:\/\/.+/.test(value); // Simple URL validation
+  }).withMessage('Portfolio URL must be a valid URL'),
+  body('linkedinUrl').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return /^https?:\/\/.+/.test(value); // Simple URL validation
+  }).withMessage('LinkedIn URL must be a valid URL')
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    console.log('Basic profile validation errors:', errors.array());
+    console.log('Request body:', req.body);
     return res.status(400).json({ 
       success: false, 
-      errors: errors.array() 
+      errors: errors.array(),
+      message: 'Validation failed'
     });
   }
 
@@ -366,11 +479,20 @@ router.post('/profile/photo', upload.single('photo'), async (req, res) => {
 // @desc    Add/Update personal information
 // @access  Private (Candidate)
 router.post('/profile/personal', [
-  body('dateOfBirth').optional().isDate(),
+  body('dateOfBirth').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value)); // Check if it's a valid date
+  }).withMessage('Date of birth must be a valid date'),
   body('religion').optional().trim(),
   body('cnicNo').optional().trim(),
-  body('cnicIssueDate').optional().isDate(),
-  body('cnicExpiryDate').optional().isDate(),
+  body('cnicIssueDate').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value)); // Check if it's a valid date
+  }).withMessage('CNIC issue date must be a valid date'),
+  body('cnicExpiryDate').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value)); // Check if it's a valid date
+  }).withMessage('CNIC expiry date must be a valid date'),
   body('homeTown').optional().trim(),
   body('city').optional().trim(),
   body('country').optional().trim(),
@@ -378,9 +500,12 @@ router.post('/profile/personal', [
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    console.log('Personal info validation errors:', errors.array());
+    console.log('Request body:', req.body);
     return res.status(400).json({ 
       success: false, 
-      errors: errors.array() 
+      errors: errors.array(),
+      message: 'Validation failed'
     });
   }
 
@@ -397,6 +522,11 @@ router.post('/profile/personal', [
       country,
       postalCode
     } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedDateOfBirth = processDateField(dateOfBirth);
+    const processedCnicIssueDate = processDateField(cnicIssueDate);
+    const processedCnicExpiryDate = processDateField(cnicExpiryDate);
 
     // Check if personal info already exists
     const existingInfo = await queryWithTimeout(
@@ -415,7 +545,7 @@ router.post('/profile/personal', [
          WHERE candidate_id = $10
          RETURNING *`,
         [
-          dateOfBirth, religion, cnicNo, cnicIssueDate, cnicExpiryDate,
+          processedDateOfBirth, religion, cnicNo, processedCnicIssueDate, processedCnicExpiryDate,
           homeTown, city, country, postalCode, candidateId
         ]
       );
@@ -435,8 +565,8 @@ router.post('/profile/personal', [
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING *`,
         [
-          candidateId, dateOfBirth, religion, cnicNo, cnicIssueDate,
-          cnicExpiryDate, homeTown, city, country, postalCode
+          candidateId, processedDateOfBirth, religion, cnicNo, processedCnicIssueDate,
+          processedCnicExpiryDate, homeTown, city, country, postalCode
         ]
       );
 
@@ -456,16 +586,18 @@ router.post('/profile/personal', [
   }
 });
 
-// @route   POST /api/candidate/education
-// @desc    Add education record
+// @route   POST /api/candidate/profile/family
+// @desc    Add/Update family information
 // @access  Private (Candidate)
-router.post('/education', [
-  body('class').notEmpty().trim(),
-  body('instituteName').notEmpty().trim(),
-  body('marksObtained').isFloat({ min: 0 }),
-  body('totalMarks').isFloat({ min: 0 }),
-  body('startDate').isDate(),
-  body('endDate').optional().isDate()
+router.post('/profile/family', [
+  body('fatherName').optional().trim(),
+  body('fatherContactNo').optional().trim(),
+  body('fatherOccupation').optional().trim(),
+  body('fatherCnicNo').optional().trim(),
+  body('motherName').optional().trim(),
+  body('motherContactNo').optional().trim(),
+  body('motherOccupation').optional().trim(),
+  body('motherCnicNo').optional().trim()
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
@@ -478,13 +610,257 @@ router.post('/education', [
   try {
     const candidateId = req.user.id;
     const {
-      class: className,
-      instituteName,
-      marksObtained,
-      totalMarks,
-      startDate,
-      endDate
+      fatherName,
+      fatherContactNo,
+      fatherOccupation,
+      fatherCnicNo,
+      motherName,
+      motherContactNo,
+      motherOccupation,
+      motherCnicNo
     } = req.body;
+
+    // Check if family info already exists
+    const existingInfo = await queryWithTimeout(
+      'SELECT id FROM candidate_family_info WHERE candidate_id = $1',
+      [candidateId]
+    );
+
+    if (existingInfo.rows.length > 0) {
+      // Update existing record
+      const result = await queryWithTimeout(
+        `UPDATE candidate_family_info 
+         SET father_name = $1, father_contact_no = $2, father_occupation = $3, 
+             father_cnic_no = $4, mother_name = $5, mother_contact_no = $6,
+             mother_occupation = $7, mother_cnic_no = $8
+         WHERE candidate_id = $9
+         RETURNING *`,
+        [
+          fatherName, fatherContactNo, fatherOccupation, fatherCnicNo,
+          motherName, motherContactNo, motherOccupation, motherCnicNo, candidateId
+        ]
+      );
+
+      res.json({
+        success: true,
+        data: result.rows[0],
+        message: 'Family information updated'
+      });
+    } else {
+      // Insert new record
+      const result = await queryWithTimeout(
+        `INSERT INTO candidate_family_info (
+          candidate_id, father_name, father_contact_no, father_occupation,
+          father_cnic_no, mother_name, mother_contact_no, mother_occupation, mother_cnic_no
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        RETURNING *`,
+        [
+          candidateId, fatherName, fatherContactNo, fatherOccupation,
+          fatherCnicNo, motherName, motherContactNo, motherOccupation, motherCnicNo
+        ]
+      );
+
+      res.status(201).json({
+        success: true,
+        data: result.rows[0],
+        message: 'Family information added'
+      });
+    }
+
+  } catch (error) {
+    console.error('Family info error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   POST /api/candidate/profile/bank
+// @desc    Add/Update bank information
+// @access  Private (Candidate)
+router.post('/profile/bank', [
+  body('accountTitle').optional().trim(),
+  body('bankName').optional().trim(),
+  body('bankAccountNo').optional().trim(),
+  body('branchCode').optional().trim(),
+  body('bankAddress').optional().trim()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const {
+      accountTitle,
+      bankName,
+      bankAccountNo,
+      branchCode,
+      bankAddress
+    } = req.body;
+
+    // Check if bank info already exists
+    const existingInfo = await queryWithTimeout(
+      'SELECT id FROM candidate_bank_info WHERE candidate_id = $1',
+      [candidateId]
+    );
+
+    if (existingInfo.rows.length > 0) {
+      // Update existing record
+      const result = await queryWithTimeout(
+        `UPDATE candidate_bank_info 
+         SET account_title = $1, bank_name = $2, bank_account_no = $3, 
+             branch_code = $4, bank_address = $5
+         WHERE candidate_id = $6
+         RETURNING *`,
+        [accountTitle, bankName, bankAccountNo, branchCode, bankAddress, candidateId]
+      );
+
+      res.json({
+        success: true,
+        data: result.rows[0],
+        message: 'Bank information updated'
+      });
+    } else {
+      // Insert new record
+      const result = await queryWithTimeout(
+        `INSERT INTO candidate_bank_info (
+          candidate_id, account_title, bank_name, bank_account_no, branch_code, bank_address
+        ) VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING *`,
+        [candidateId, accountTitle, bankName, bankAccountNo, branchCode, bankAddress]
+      );
+
+      res.status(201).json({
+        success: true,
+        data: result.rows[0],
+        message: 'Bank information added'
+      });
+    }
+
+  } catch (error) {
+    console.error('Bank info error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   POST /api/candidate/profile/vehicle
+// @desc    Add/Update vehicle information
+// @access  Private (Candidate)
+router.post('/profile/vehicle', [
+  body('vehicleType').optional().trim(),
+  body('vehicleNo').optional().trim(),
+  body('licenseNo').optional().trim()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const {
+      vehicleType,
+      vehicleNo,
+      licenseNo
+    } = req.body;
+
+    // Check if vehicle info already exists
+    const existingInfo = await queryWithTimeout(
+      'SELECT id FROM candidate_vehicle_info WHERE candidate_id = $1',
+      [candidateId]
+    );
+
+    if (existingInfo.rows.length > 0) {
+      // Update existing record
+      const result = await queryWithTimeout(
+        `UPDATE candidate_vehicle_info 
+         SET vehicle_type = $1, vehicle_no = $2, license_no = $3
+         WHERE candidate_id = $4
+         RETURNING *`,
+        [vehicleType, vehicleNo, licenseNo, candidateId]
+      );
+
+      res.json({
+        success: true,
+        data: result.rows[0],
+        message: 'Vehicle information updated'
+      });
+    } else {
+      // Insert new record
+      const result = await queryWithTimeout(
+        `INSERT INTO candidate_vehicle_info (
+          candidate_id, vehicle_type, vehicle_no, license_no
+        ) VALUES ($1, $2, $3, $4)
+        RETURNING *`,
+        [candidateId, vehicleType, vehicleNo, licenseNo]
+      );
+
+      res.status(201).json({
+        success: true,
+        data: result.rows[0],
+        message: 'Vehicle information added'
+      });
+    }
+
+  } catch (error) {
+    console.error('Vehicle info error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   POST /api/candidate/education
+// @desc    Add education record
+// @access  Private (Candidate)
+router.post('/education', [
+  body('class').notEmpty().trim(),
+  body('institute_name').notEmpty().trim(),
+  body('marks_obtained').isFloat({ min: 0 }),
+  body('total_marks').isFloat({ min: 0 }),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    console.log('Education validation errors:', errors.array());
+    console.log('Request body:', req.body);
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const {
+      class: className,
+      institute_name: instituteName,
+      marks_obtained: marksObtained,
+      total_marks: totalMarks,
+      start_date: startDate,
+      end_date: endDate
+    } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
 
     const result = await queryWithTimeout(
       `INSERT INTO candidate_education (
@@ -494,7 +870,7 @@ router.post('/education', [
       RETURNING *`,
       [
         candidateId, className, instituteName, marksObtained,
-        totalMarks, startDate, endDate
+        totalMarks, processedStartDate, processedEndDate
       ]
     );
 
@@ -517,16 +893,21 @@ router.post('/education', [
 // @desc    Add experience record
 // @access  Private (Candidate)
 router.post('/experience', [
-  body('jobTitle').notEmpty().trim(),
-  body('companyName').notEmpty().trim(),
+  body('job_title').notEmpty().trim(),
+  body('company_name').notEmpty().trim(),
   body('location').optional().trim(),
-  body('startDate').isDate(),
-  body('endDate').optional().isDate(),
-  body('isCurrentJob').optional().isBoolean(),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date'),
+  body('is_current_job').optional().isBoolean(),
   body('description').optional().trim()
 ], async (req, res) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
+    console.log('Experience validation errors:', errors.array());
+    console.log('Request body:', req.body);
     return res.status(400).json({ 
       success: false, 
       errors: errors.array() 
@@ -536,14 +917,18 @@ router.post('/experience', [
   try {
     const candidateId = req.user.id;
     const {
-      jobTitle,
-      companyName,
+      job_title: jobTitle,
+      company_name: companyName,
       location,
-      startDate,
-      endDate,
-      isCurrentJob,
+      start_date: startDate,
+      end_date: endDate,
+      is_current_job: isCurrentJob,
       description
     } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
 
     const result = await queryWithTimeout(
       `INSERT INTO candidate_experiences (
@@ -553,7 +938,7 @@ router.post('/experience', [
       RETURNING *`,
       [
         candidateId, jobTitle, companyName, location,
-        startDate, endDate, isCurrentJob || false, description
+        processedStartDate, processedEndDate, isCurrentJob || false, description
       ]
     );
 
@@ -1059,6 +1444,701 @@ router.delete('/application/:id', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error'
+    });
+  }
+});
+
+// @route   POST /api/candidate/projects
+// @desc    Add project record
+// @access  Private (Candidate)
+router.post('/projects', [
+  body('project_title').notEmpty().trim(),
+  body('project_url').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return /^https?:\/\/.+/.test(value); // Simple URL validation
+  }).withMessage('Project URL must be a valid URL'),
+  body('description').optional().trim(),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    console.log('Projects validation errors:', errors.array());
+    console.log('Request body:', req.body);
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const {
+      project_title: projectTitle,
+      project_url: projectUrl,
+      description,
+      start_date: startDate,
+      end_date: endDate
+    } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
+
+    const result = await queryWithTimeout(
+      `INSERT INTO candidate_projects (
+        candidate_id, project_title, project_url, description,
+        start_date, end_date
+      ) VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING *`,
+      [candidateId, projectTitle, projectUrl, description, processedStartDate, processedEndDate]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: result.rows[0],
+      message: 'Project added successfully'
+    });
+
+  } catch (error) {
+    console.error('Add project error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   PUT /api/candidate/projects/:id
+// @desc    Update project record
+// @access  Private (Candidate)
+router.put('/projects/:id', [
+  body('project_title').notEmpty().trim(),
+  body('project_url').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return /^https?:\/\/.+/.test(value); // Simple URL validation
+  }).withMessage('Project URL must be a valid URL'),
+  body('description').optional().trim(),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    console.log('Update projects validation errors:', errors.array());
+    console.log('Request body:', req.body);
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const projectId = req.params.id;
+    const {
+      project_title: projectTitle,
+      project_url: projectUrl,
+      description,
+      start_date: startDate,
+      end_date: endDate
+    } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
+
+    const result = await queryWithTimeout(
+      `UPDATE candidate_projects 
+       SET project_title = $1, project_url = $2, description = $3,
+           start_date = $4, end_date = $5
+       WHERE id = $6 AND candidate_id = $7
+       RETURNING *`,
+      [projectTitle, projectUrl, description, processedStartDate, processedEndDate, projectId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Project updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Update project error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   DELETE /api/candidate/projects/:id
+// @desc    Delete project record
+// @access  Private (Candidate)
+router.delete('/projects/:id', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+    const projectId = req.params.id;
+
+    const result = await queryWithTimeout(
+      'DELETE FROM candidate_projects WHERE id = $1 AND candidate_id = $2 RETURNING id',
+      [projectId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Project not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Project deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete project error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   PUT /api/candidate/education/:id
+// @desc    Update education record
+// @access  Private (Candidate)
+router.put('/education/:id', [
+  body('class').notEmpty().trim(),
+  body('institute_name').notEmpty().trim(),
+  body('marks_obtained').isFloat({ min: 0 }),
+  body('total_marks').isFloat({ min: 0 }),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    console.log('Update education validation errors:', errors.array());
+    console.log('Request body:', req.body);
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const educationId = req.params.id;
+    const {
+      class: className,
+      institute_name: instituteName,
+      marks_obtained: marksObtained,
+      total_marks: totalMarks,
+      start_date: startDate,
+      end_date: endDate
+    } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
+
+    const result = await queryWithTimeout(
+      `UPDATE candidate_education 
+       SET class = $1, institute_name = $2, marks_obtained = $3,
+           total_marks = $4, start_date = $5, end_date = $6
+       WHERE id = $7 AND candidate_id = $8
+       RETURNING *`,
+      [className, instituteName, marksObtained, totalMarks, processedStartDate, processedEndDate, educationId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Education record not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Education record updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Update education error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   DELETE /api/candidate/education/:id
+// @desc    Delete education record
+// @access  Private (Candidate)
+router.delete('/education/:id', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+    const educationId = req.params.id;
+
+    const result = await queryWithTimeout(
+      'DELETE FROM candidate_education WHERE id = $1 AND candidate_id = $2 RETURNING id',
+      [educationId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Education record not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Education record deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete education error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   PUT /api/candidate/experience/:id
+// @desc    Update experience record
+// @access  Private (Candidate)
+router.put('/experience/:id', [
+  body('job_title').notEmpty().trim(),
+  body('company_name').notEmpty().trim(),
+  body('location').optional().trim(),
+  body('start_date').notEmpty().withMessage('Start date is required').isISO8601().withMessage('Start date must be a valid date'),
+  body('end_date').optional().custom((value) => {
+    if (!value || value === '') return true; // Allow empty strings
+    return !isNaN(Date.parse(value));
+  }).withMessage('End date must be a valid date'),
+  body('is_current_job').optional().isBoolean(),
+  body('description').optional().trim()
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    console.log('Update experience validation errors:', errors.array());
+    console.log('Request body:', req.body);
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const experienceId = req.params.id;
+    const {
+      job_title: jobTitle,
+      company_name: companyName,
+      location,
+      start_date: startDate,
+      end_date: endDate,
+      is_current_job: isCurrentJob,
+      description
+    } = req.body;
+
+    // Convert empty strings to null for date fields
+    const processedStartDate = processDateField(startDate);
+    const processedEndDate = processDateField(endDate);
+
+    const result = await queryWithTimeout(
+      `UPDATE candidate_experiences 
+       SET job_title = $1, company_name = $2, location = $3,
+           start_date = $4, end_date = $5, is_current_job = $6, description = $7
+       WHERE id = $8 AND candidate_id = $9
+       RETURNING *`,
+      [jobTitle, companyName, location, processedStartDate, processedEndDate, isCurrentJob || false, description, experienceId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Experience record not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0],
+      message: 'Experience record updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Update experience error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   DELETE /api/candidate/experience/:id
+// @desc    Delete experience record
+// @access  Private (Candidate)
+router.delete('/experience/:id', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+    const experienceId = req.params.id;
+
+    const result = await queryWithTimeout(
+      'DELETE FROM candidate_experiences WHERE id = $1 AND candidate_id = $2 RETURNING id',
+      [experienceId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Experience record not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Experience record deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete experience error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   GET /api/candidate/skills
+// @desc    Get candidate skills
+// @access  Private (Candidate)
+router.get('/skills', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+
+    const result = await queryWithTimeout(
+      `SELECT csm.id, s.skill_name, csm.proficiency_level
+       FROM candidate_skills_map csm
+       JOIN skills s ON csm.candidate_skill_id = s.id
+       WHERE csm.candidate_id = $1
+       ORDER BY s.skill_name`,
+      [candidateId]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+
+  } catch (error) {
+    console.error('Get skills error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   POST /api/candidate/skills
+// @desc    Add candidate skill
+// @access  Private (Candidate)
+router.post('/skills', [
+  body('skillName').notEmpty().trim(),
+  body('proficiencyLevel').optional().isIn(['Beginner', 'Intermediate', 'Advanced', 'Expert'])
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const { skillName, proficiencyLevel } = req.body;
+
+    // First, find or create the skill
+    let skillResult = await queryWithTimeout(
+      'SELECT id FROM skills WHERE skill_name = $1',
+      [skillName]
+    );
+
+    let skillId;
+    if (skillResult.rows.length === 0) {
+      // Create new skill
+      const newSkillResult = await queryWithTimeout(
+        'INSERT INTO skills (skill_name) VALUES ($1) RETURNING id',
+        [skillName]
+      );
+      skillId = newSkillResult.rows[0].id;
+    } else {
+      skillId = skillResult.rows[0].id;
+    }
+
+    // Check if candidate already has this skill
+    const existingSkill = await queryWithTimeout(
+      'SELECT id FROM candidate_skills_map WHERE candidate_id = $1 AND candidate_skill_id = $2',
+      [candidateId, skillId]
+    );
+
+    if (existingSkill.rows.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Skill already exists for this candidate'
+      });
+    }
+
+    // Add skill to candidate
+    const result = await queryWithTimeout(
+      `INSERT INTO candidate_skills_map (candidate_id, candidate_skill_id, proficiency_level)
+       VALUES ($1, $2, $3)
+       RETURNING id`,
+      [candidateId, skillId, proficiencyLevel || 'Intermediate']
+    );
+
+    // Get the complete skill info
+    const skillInfo = await queryWithTimeout(
+      `SELECT csm.id, s.skill_name, csm.proficiency_level
+       FROM candidate_skills_map csm
+       JOIN skills s ON csm.candidate_skill_id = s.id
+       WHERE csm.id = $1`,
+      [result.rows[0].id]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: skillInfo.rows[0],
+      message: 'Skill added successfully'
+    });
+
+  } catch (error) {
+    console.error('Add skill error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   PUT /api/candidate/skills/:id
+// @desc    Update candidate skill proficiency
+// @access  Private (Candidate)
+router.put('/skills/:id', [
+  body('proficiencyLevel').isIn(['Beginner', 'Intermediate', 'Advanced', 'Expert'])
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ 
+      success: false, 
+      errors: errors.array() 
+    });
+  }
+
+  try {
+    const candidateId = req.user.id;
+    const skillMapId = req.params.id;
+    const { proficiencyLevel } = req.body;
+
+    const result = await queryWithTimeout(
+      `UPDATE candidate_skills_map 
+       SET proficiency_level = $1
+       WHERE id = $2 AND candidate_id = $3
+       RETURNING id`,
+      [proficiencyLevel, skillMapId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Skill not found'
+      });
+    }
+
+    // Get updated skill info
+    const skillInfo = await queryWithTimeout(
+      `SELECT csm.id, s.skill_name, csm.proficiency_level
+       FROM candidate_skills_map csm
+       JOIN skills s ON csm.candidate_skill_id = s.id
+       WHERE csm.id = $1`,
+      [skillMapId]
+    );
+
+    res.json({
+      success: true,
+      data: skillInfo.rows[0],
+      message: 'Skill updated successfully'
+    });
+
+  } catch (error) {
+    console.error('Update skill error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   DELETE /api/candidate/skills/:id
+// @desc    Remove candidate skill
+// @access  Private (Candidate)
+router.delete('/skills/:id', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+    const skillMapId = req.params.id;
+
+    const result = await queryWithTimeout(
+      'DELETE FROM candidate_skills_map WHERE id = $1 AND candidate_id = $2 RETURNING id',
+      [skillMapId, candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Skill not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Skill removed successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete skill error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   GET /api/candidate/profile/complete
+// @desc    Get complete candidate profile with all sections
+// @access  Private (Candidate)
+router.get('/profile/complete', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+
+    // Try to wake up database first (for Neon free tier)
+    await wakeUpDatabase();
+
+    // Get main candidate info with shorter timeout
+    const candidateResult = await queryWithTimeout(
+      'SELECT * FROM candidates WHERE id = $1',
+      [candidateId],
+      5000 // 5 second timeout
+    );
+
+    if (candidateResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Candidate not found'
+      });
+    }
+
+    const basicInfo = candidateResult.rows[0];
+
+    // Fetch profile sections with error handling for each
+    const fetchSectionSafely = async (query, params, sectionName) => {
+      try {
+        const result = await queryWithTimeout(query, params, 3000); // 3 second timeout per query
+        return result.rows;
+      } catch (error) {
+        console.warn(`Failed to fetch ${sectionName}:`, error.message);
+        return [];
+      }
+    };
+
+    const fetchSingleSectionSafely = async (query, params, sectionName) => {
+      try {
+        const result = await queryWithTimeout(query, params, 3000);
+        return result.rows[0] || null;
+      } catch (error) {
+        console.warn(`Failed to fetch ${sectionName}:`, error.message);
+        return null;
+      }
+    };
+
+    // Fetch all profile sections with individual error handling
+    const [
+      personalInfo,
+      familyInfo,
+      bankInfo,
+      vehicleInfo,
+      education,
+      experience,
+      projects,
+      skills
+    ] = await Promise.all([
+      fetchSingleSectionSafely('SELECT * FROM candidate_personal_info WHERE candidate_id = $1', [candidateId], 'personal info'),
+      fetchSingleSectionSafely('SELECT * FROM candidate_family_info WHERE candidate_id = $1', [candidateId], 'family info'),
+      fetchSingleSectionSafely('SELECT * FROM candidate_bank_info WHERE candidate_id = $1', [candidateId], 'bank info'),
+      fetchSingleSectionSafely('SELECT * FROM candidate_vehicle_info WHERE candidate_id = $1', [candidateId], 'vehicle info'),
+      fetchSectionSafely('SELECT * FROM candidate_education WHERE candidate_id = $1 ORDER BY end_date DESC', [candidateId], 'education'),
+      fetchSectionSafely('SELECT * FROM candidate_experiences WHERE candidate_id = $1 ORDER BY end_date DESC', [candidateId], 'experience'),
+      fetchSectionSafely('SELECT * FROM candidate_projects WHERE candidate_id = $1 ORDER BY end_date DESC', [candidateId], 'projects'),
+      fetchSectionSafely(`
+        SELECT csm.id, s.skill_name, csm.proficiency_level
+        FROM candidate_skills_map csm
+        JOIN skills s ON csm.candidate_skill_id = s.id
+        WHERE csm.candidate_id = $1
+        ORDER BY s.skill_name
+      `, [candidateId], 'skills')
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        basicInfo,
+        personalInfo,
+        familyInfo,
+        bankInfo,
+        vehicleInfo,
+        education,
+        experience,
+        projects,
+        skills
+      }
+    });
+
+  } catch (error) {
+    console.error('Get complete profile error:', error);
+    
+    // Handle specific database timeout errors
+    if (error.message.includes('timeout') || error.message.includes('connect')) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database connection timeout. Please try again in a moment.',
+        error: 'DATABASE_TIMEOUT'
+      });
+    }
+    
+    res.status(500).json({
+      success: false,
+      message: 'Server error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });
