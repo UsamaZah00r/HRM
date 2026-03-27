@@ -919,3 +919,59 @@ BEGIN
     RAISE NOTICE '⚡ Functions created: 2';
     RAISE NOTICE '🔍 Indexes created for optimal performance';
 END $$;
+
+
+
+-- ===========================================
+-- ADD CV COLUMN TO CANDIDATES TABLE
+-- ===========================================
+ALTER TABLE candidates 
+ADD COLUMN IF NOT EXISTS cv_url VARCHAR(500),
+ADD COLUMN IF NOT EXISTS cv_original_name VARCHAR(255),
+ADD COLUMN IF NOT EXISTS cv_uploaded_at TIMESTAMP;
+
+-- Create index for CV queries
+CREATE INDEX IF NOT EXISTS idx_candidates_cv ON candidates(cv_url) WHERE cv_url IS NOT NULL;
+
+-- Update function to handle CV upload timestamp
+CREATE OR REPLACE FUNCTION update_cv_upload_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.cv_url IS DISTINCT FROM OLD.cv_url THEN
+        NEW.cv_uploaded_at = CURRENT_TIMESTAMP;
+    END IF;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Create trigger for CV upload timestamp
+DROP TRIGGER IF EXISTS update_candidates_cv_timestamp ON candidates;
+CREATE TRIGGER update_candidates_cv_timestamp
+BEFORE UPDATE ON candidates
+FOR EACH ROW
+EXECUTE FUNCTION update_cv_upload_timestamp();
+
+-- ===========================================
+-- ADD CV VALIDATION FUNCTION
+-- ===========================================
+CREATE OR REPLACE FUNCTION validate_cv_file_type()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.cv_url IS NOT NULL THEN
+        -- Check file extension
+        IF NOT (NEW.cv_url LIKE '%.pdf' OR 
+                NEW.cv_url LIKE '%.doc' OR 
+                NEW.cv_url LIKE '%.docx') THEN
+            RAISE EXCEPTION 'Invalid file type. Only PDF and Word documents are allowed.';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$ language 'plpgsql';
+
+-- Create trigger for CV validation
+DROP TRIGGER IF EXISTS validate_candidates_cv ON candidates;
+CREATE TRIGGER validate_candidates_cv
+BEFORE INSERT OR UPDATE ON candidates
+FOR EACH ROW
+EXECUTE FUNCTION validate_cv_file_type();

@@ -42,6 +42,7 @@ app.use(helmet({
 
 // CORS configuration
 app.use(cors(corsOptions));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
 
 // Rate limiting with different limits for different endpoints
 const apiLimiter = rateLimit({

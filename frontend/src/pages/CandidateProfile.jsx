@@ -8,7 +8,8 @@ import { candidateAPI } from '../services/api';
 import { 
   FaUser, FaEdit, FaSave, FaTimes, FaPlus, FaTrash, 
   FaGraduationCap, FaBriefcase, FaProjectDiagram, FaUsers,
-  FaCreditCard, FaCar, FaCheck, FaExclamationTriangle
+  FaCreditCard, FaCar, FaCheck, FaExclamationTriangle,
+  FaFilePdf, FaUpload, FaDownload
 } from 'react-icons/fa';
 import { 
   candidatePersonalFields, 
@@ -35,6 +36,9 @@ const CandidateProfile = () => {
   const [itemToDelete, setItemToDelete] = useState(null);
   const [deleteType, setDeleteType] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [cvFile, setCvFile] = useState(null);
+  const [cvInfo, setCvInfo] = useState(null);
+  const [uploadingCV, setUploadingCV] = useState(false);
   const [profileData, setProfileData] = useState({
     basicInfo: null,
     personalInfo: null,
@@ -70,6 +74,92 @@ const CandidateProfile = () => {
     } catch (error) {
       console.warn('Error formatting date:', error);
       return '';
+    }
+  };
+
+  // Load CV info
+  const loadCVInfo = async () => {
+    try {
+      const response = await candidateAPI.getCVInfo();
+      if (response.success) {
+        setCvInfo(response.data);
+      }
+    } catch (err) {
+      console.error('Load CV info error:', err);
+      // Don't show error to user for this
+    }
+  };
+
+  // Handle CV upload
+  const handleCVUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    if (!allowedTypes.includes(file.type)) {
+      error('Only PDF and Word documents are allowed');
+      return;
+    }
+
+    // Validate file size (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      error('File size must be less than 10MB');
+      return;
+    }
+
+    setUploadingCV(true);
+    try {
+      const response = await candidateAPI.uploadCV(file);
+      if (response.success) {
+        success('CV uploaded successfully');
+        await loadCVInfo(); // Reload CV info
+      } else {
+        error(response.message || 'Failed to upload CV');
+      }
+    } catch (err) {
+      console.error('CV upload error:', err);
+      error(err.response?.data?.message || 'Failed to upload CV');
+    } finally {
+      setUploadingCV(false);
+      setCvFile(null);
+    }
+  };
+
+  // Handle CV download
+  const handleDownloadCV = async () => {
+    try {
+      const blob = await candidateAPI.downloadCV();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = cvInfo?.cv_original_name || 'resume.pdf';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      success('Download started');
+    } catch (err) {
+      console.error('Download CV error:', err);
+      error('Failed to download CV');
+    }
+  };
+
+  // Handle CV delete
+  const handleDeleteCV = async () => {
+    if (!window.confirm('Are you sure you want to delete your CV? This action cannot be undone.')) return;
+    
+    try {
+      const response = await candidateAPI.deleteCV();
+      if (response.success) {
+        success('CV deleted successfully');
+        await loadCVInfo(); // Reload CV info
+      } else {
+        error(response.message || 'Failed to delete CV');
+      }
+    } catch (err) {
+      console.error('Delete CV error:', err);
+      error('Failed to delete CV');
     }
   };
 
@@ -174,10 +264,11 @@ const CandidateProfile = () => {
   useEffect(() => {
     if (user?.id) {
       loadProfileData();
+      loadCVInfo();
     }
   }, [user]);
 
-  // Edit functionality methods
+  // Edit functionality methods (keep existing ones)
   const handleEditPersonalInfo = () => {
     const personalData = {
       ...profileData.basicInfo,
@@ -596,7 +687,7 @@ const CandidateProfile = () => {
 
   const calculateProfileCompletion = () => {
     let completed = 0;
-    let total = 8;
+    let total = 9; // Increased total to include CV section
 
     if (profileData.basicInfo?.first_name && profileData.basicInfo?.last_name && 
         profileData.basicInfo?.email && profileData.basicInfo?.phone) completed++;
@@ -607,6 +698,7 @@ const CandidateProfile = () => {
     if (profileData.education.length > 0) completed++;
     if (profileData.experience.length > 0) completed++;
     if (profileData.projects.length > 0) completed++;
+    if (cvInfo?.cv_url) completed++; // Check if CV is uploaded
 
     return Math.round((completed / total) * 100);
   };
@@ -618,9 +710,98 @@ const CandidateProfile = () => {
     { id: 'experience', label: 'Experience', icon: FaBriefcase },
     { id: 'projects', label: 'Projects', icon: FaProjectDiagram },
     { id: 'bank', label: 'Bank Info', icon: FaCreditCard },
-    { id: 'vehicle', label: 'Vehicle Info', icon: FaCar }
+    { id: 'vehicle', label: 'Vehicle Info', icon: FaCar },
+    { id: 'cv', label: 'Resume/CV', icon: FaFilePdf }
   ];
 
+  // Render CV Section
+  const renderCVSection = () => (
+    <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-lg font-semibold text-slate-900">Resume/CV</h3>
+        {cvInfo?.cv_url && (
+          <div className="flex gap-2">
+            <button
+              onClick={handleDownloadCV}
+              className="flex items-center gap-2 px-4 py-2 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+            >
+              <FaDownload />
+              Download
+            </button>
+            <button
+              onClick={handleDeleteCV}
+              className="flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            >
+              <FaTrash />
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-4">
+        {cvInfo?.cv_url ? (
+          <div className="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+            <div className="flex items-center gap-3">
+              <FaFilePdf className="text-2xl text-red-500" />
+              <div>
+                <p className="font-medium text-slate-900">{cvInfo.cv_original_name || 'Resume/CV'}</p>
+                {cvInfo.cv_uploaded_at && (
+                  <p className="text-sm text-slate-500">
+                    Uploaded on {new Date(cvInfo.cv_uploaded_at).toLocaleDateString()}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={handleDownloadCV}
+                className="px-3 py-1 text-sm text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+              >
+                Download
+              </button>
+              <button
+                onClick={handleDeleteCV}
+                className="px-3 py-1 text-sm text-red-600 hover:bg-red-50 rounded transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-8">
+            <FaFilePdf className="mx-auto h-12 w-12 text-slate-300 mb-4" />
+            <p className="text-slate-500 mb-4">No CV uploaded yet</p>
+            <label className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 cursor-pointer transition-colors">
+              <FaUpload />
+              <span>Upload CV</span>
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx"
+                onChange={handleCVUpload}
+                disabled={uploadingCV}
+                className="hidden"
+              />
+            </label>
+            {uploadingCV && (
+              <div className="mt-4">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-600 mx-auto"></div>
+                <p className="text-sm text-slate-500 mt-2">Uploading...</p>
+              </div>
+            )}
+          </div>
+        )}
+        
+        <div className="text-sm text-slate-500 border-t pt-4">
+          <p>Accepted formats: PDF, DOC, DOCX</p>
+          <p>Maximum file size: 10MB</p>
+          <p className="mt-2 text-indigo-600">Your CV will be shared with employers when you apply for jobs</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Keep all your existing render functions (renderPersonalInfo, renderFamilyInfo, etc.)
   const renderPersonalInfo = () => (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-6">
@@ -1239,6 +1420,8 @@ const CandidateProfile = () => {
         return renderBankInfo();
       case 'vehicle':
         return renderVehicleInfo();
+      case 'cv':
+        return renderCVSection();
       default:
         return renderPersonalInfo();
     }

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -6,7 +5,9 @@ import {
   FaBriefcase, FaArrowRight, FaPlayCircle, FaUserTie, FaBuilding, FaChartLine,
   FaUserCircle, FaCheck, FaBolt, FaMobileAlt, FaUsers,
   FaPhone, FaEnvelope, FaMapMarkerAlt, FaFacebook, FaTwitter, FaLinkedin, FaInstagram,
-  FaTimes, FaEye, FaEyeSlash
+  FaTimes, FaEye, FaEyeSlash, FaSearch, FaFilter, FaMapMarkerAlt as FaMapMarkerAlt2,
+  FaClock, FaDollarSign, FaHeart, FaRegHeart, FaBookmark, FaStar, FaLaptopCode,
+  FaChartBar, FaBullhorn, FaPencilAlt, FaCalculator, FaCogs, FaShieldAlt
 } from 'react-icons/fa'
 
 function HomePage() {
@@ -22,19 +23,22 @@ function HomePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [savedJobs, setSavedJobs] = useState(new Set())
+  const [searchTerm, setSearchTerm] = useState('')
+  const [redirectAfterLogin, setRedirectAfterLogin] = useState(null)
   
-  // FIXED: Company registration form matching BACKEND expectations (camelCase)
+  // Company registration form
   const [companyRegisterForm, setCompanyRegisterForm] = useState({
-    companyName: '',          // ✅ Backend expects camelCase
-    companyEmail: '',         // ✅ Backend expects camelCase
-    companyPhone: '',         // ✅ Backend expects camelCase
-    companyWebsite: '',       // ✅ Optional
-    industryType: '',         // ✅ 
-    companySize: '',          // ✅
-    hrFullName: '',           // ✅ 
-    hrEmail: '',              // ✅ 
-    hrPassword: '',           // ✅ Backend expects hrPassword (not password)
-    hrPhone: ''               // ✅ Optional
+    companyName: '',
+    companyEmail: '',
+    companyPhone: '',
+    companyWebsite: '',
+    industryType: '',
+    companySize: '',
+    hrFullName: '',
+    hrEmail: '',
+    hrPassword: '',
+    hrPhone: ''
   })
   
   const heroRef = useRef(null)
@@ -52,9 +56,123 @@ function HomePage() {
     phone: ''
   })
 
+  // Featured jobs for theme showcase
+  const [featuredJobs] = useState([
+    {
+      id: 1,
+      title: "Senior Frontend Developer",
+      job_title: "Senior Frontend Developer",
+      company_name: "TechCorp Solutions",
+      location: "San Francisco, CA (Remote)",
+      salary_min: 120000,
+      salary_max: 150000,
+      job_type: "full-time",
+      categories: ["Development", "React"],
+      posted_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Looking for an experienced frontend developer with React expertise to lead our UI team.",
+      logo: "TC"
+    },
+    {
+      id: 2,
+      title: "Product Manager",
+      job_title: "Product Manager",
+      company_name: "InnovateLabs",
+      location: "New York, NY",
+      salary_min: 110000,
+      salary_max: 140000,
+      job_type: "full-time",
+      categories: ["Product", "Management"],
+      posted_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Drive product strategy and roadmap for our flagship SaaS platform.",
+      logo: "IL"
+    },
+    {
+      id: 3,
+      title: "UX/UI Designer",
+      job_title: "UX/UI Designer",
+      company_name: "Creative Studio",
+      location: "Remote",
+      salary_min: 90000,
+      salary_max: 120000,
+      job_type: "contract",
+      categories: ["Design", "UX"],
+      posted_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Create beautiful, intuitive interfaces for web and mobile applications.",
+      logo: "CS"
+    },
+    {
+      id: 4,
+      title: "DevOps Engineer",
+      job_title: "DevOps Engineer",
+      company_name: "CloudScale",
+      location: "Austin, TX",
+      salary_min: 130000,
+      salary_max: 160000,
+      job_type: "full-time",
+      categories: ["Infrastructure", "DevOps"],
+      posted_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Build and maintain our cloud infrastructure with AWS and Kubernetes.",
+      logo: "CS"
+    },
+    {
+      id: 5,
+      title: "Marketing Specialist",
+      job_title: "Marketing Specialist",
+      company_name: "GrowthHackers",
+      location: "Chicago, IL",
+      salary_min: 65000,
+      salary_max: 85000,
+      job_type: "part-time",
+      categories: ["Marketing", "Digital"],
+      posted_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Execute digital marketing campaigns across multiple channels.",
+      logo: "GH"
+    },
+    {
+      id: 6,
+      title: "Data Analyst",
+      job_title: "Data Analyst",
+      company_name: "DataMinds",
+      location: "Remote",
+      salary_min: 80000,
+      salary_max: 105000,
+      job_type: "full-time",
+      categories: ["Data", "Analytics"],
+      posted_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
+      description: "Transform complex data into actionable insights for business decisions.",
+      logo: "DM"
+    }
+  ]);
+
+  // Job categories for theme
+  const jobCategories = [
+    { icon: FaLaptopCode, name: "Technology", count: "2,345", color: "from-blue-500 to-cyan-500" },
+    { icon: FaChartBar, name: "Finance", count: "1,234", color: "from-green-500 to-emerald-500" },
+    { icon: FaBullhorn, name: "Marketing", count: "987", color: "from-purple-500 to-pink-500" },
+    { icon: FaPencilAlt, name: "Design", count: "756", color: "from-yellow-500 to-orange-500" },
+    { icon: FaCalculator, name: "Accounting", count: "543", color: "from-indigo-500 to-blue-500" },
+    { icon: FaCogs, name: "Engineering", count: "1,876", color: "from-red-500 to-rose-500" },
+    { icon: FaShieldAlt, name: "Security", count: "432", color: "from-gray-700 to-gray-900" },
+    { icon: FaUsers, name: "HR", count: "321", color: "from-teal-500 to-cyan-500" }
+  ];
+
+  // Popular locations
+  const popularLocations = [
+    "San Francisco, CA", "New York, NY", "Remote", "Austin, TX", 
+    "Seattle, WA", "Chicago, IL", "Boston, MA", "Los Angeles, CA"
+  ];
+
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated() && user) {
+      // Check if there's a redirect URL stored
+      const redirectUrl = localStorage.getItem('redirectAfterLogin');
+      if (redirectUrl) {
+        localStorage.removeItem('redirectAfterLogin');
+        navigate(redirectUrl);
+        return;
+      }
+      
       switch (user.role) {
         case 'ADMIN':
           navigate('/admin/dashboard')
@@ -96,6 +214,12 @@ function HomePage() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  // Load saved jobs from localStorage
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]');
+    setSavedJobs(new Set(saved));
+  }, []);
+
   const handleNavClick = (e, href) => {
     e.preventDefault()
     if (href.startsWith('#')) {
@@ -118,6 +242,12 @@ function HomePage() {
       if (result.success) {
         setShowLoginModal(false)
         setLoginFormData({ email: '', password: '' })
+        
+        // Check if there's a redirect URL after login
+        if (redirectAfterLogin) {
+          navigate(redirectAfterLogin);
+          setRedirectAfterLogin(null);
+        }
         // Navigation will be handled by useEffect
       } else {
         setError(result.error || 'Login failed')
@@ -153,6 +283,12 @@ function HomePage() {
           phone: ''
         })
         alert('Registration successful! You have been logged in.')
+        
+        // Check if there's a redirect URL after registration
+        if (redirectAfterLogin) {
+          navigate(redirectAfterLogin);
+          setRedirectAfterLogin(null);
+        }
         // Navigation will be handled by useEffect
       } else {
         setError(result.error || 'Registration failed')
@@ -164,17 +300,12 @@ function HomePage() {
     }
   }
 
-  // FIXED: Company registration with debugging
   const handleCompanyRegister = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError('')
     
-    console.log('🏢 COMPANY REGISTRATION - Starting registration...')
-    console.log('🏢 Form data:', companyRegisterForm)
-    
     try {
-      // Prepare data with debugging
       const registrationData = {
         companyName: companyRegisterForm.companyName.trim(),
         companyEmail: companyRegisterForm.companyEmail.trim(),
@@ -188,11 +319,7 @@ function HomePage() {
         hrPhone: companyRegisterForm.hrPhone.trim() || ''
       }
       
-      console.log('🏢 Sending data to backend:', registrationData)
-      
       const result = await register(registrationData, 'company')
-      
-      console.log('🏢 Registration result:', result)
       
       if (result.success) {
         setShowRegisterModal(false)
@@ -218,12 +345,140 @@ function HomePage() {
         }
       }
     } catch (err) {
-      console.error('🏢 Registration error:', err)
+      console.error('Registration error:', err)
       setError(err.message || 'An error occurred during registration')
     } finally {
       setLoading(false)
     }
   }
+
+  const toggleSaveJob = (jobId) => {
+    const newSaved = new Set(savedJobs);
+    if (newSaved.has(jobId)) {
+      newSaved.delete(jobId);
+    } else {
+      newSaved.add(jobId);
+    }
+    setSavedJobs(newSaved);
+    localStorage.setItem('savedJobs', JSON.stringify([...newSaved]));
+  };
+
+  const handleViewDetails = (jobId) => {
+    // Check if user is authenticated as candidate
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate(`/candidate/jobs/${jobId}`);
+    } else {
+      // Store the redirect URL
+      setRedirectAfterLogin(`/candidate/jobs/${jobId}`);
+      // Show login modal with candidate tab selected
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleSearch = () => {
+    if (searchTerm.trim()) {
+      if (isAuthenticated() && user?.role === 'CANDIDATE') {
+        navigate(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`);
+      } else {
+        setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`);
+        setLoginActiveTab('candidate');
+        setShowLoginModal(true);
+      }
+    }
+  };
+
+  const handleSearchKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
+  const handlePopularSearch = (term) => {
+    setSearchTerm(term);
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate(`/candidate/jobs?search=${encodeURIComponent(term)}`);
+    } else {
+      setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(term)}`);
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleCategoryClick = (category) => {
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate(`/candidate/jobs?category=${encodeURIComponent(category)}`);
+    } else {
+      setRedirectAfterLogin(`/candidate/jobs?category=${encodeURIComponent(category)}`);
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleLocationClick = (location) => {
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate(`/candidate/jobs?location=${encodeURIComponent(location)}`);
+    } else {
+      setRedirectAfterLogin(`/candidate/jobs?location=${encodeURIComponent(location)}`);
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleBrowseAllJobs = () => {
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate('/candidate/jobs');
+    } else {
+      setRedirectAfterLogin('/candidate/jobs');
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleCandidatePortalClick = () => {
+    if (isAuthenticated() && user?.role === 'CANDIDATE') {
+      navigate('/candidate/dashboard');
+    } else {
+      setRedirectAfterLogin('/candidate/dashboard');
+      setLoginActiveTab('candidate');
+      setShowLoginModal(true);
+    }
+  };
+
+  const handleCompanyPortalClick = () => {
+    if (isAuthenticated() && user?.role === 'CLIENT') {
+      navigate('/client/dashboard');
+    } else {
+      setShowRegisterModal(true);
+      setRegisterActiveTab('company');
+    }
+  };
+
+  const formatSalary = (min, max) => {
+    if (!min && !max) return 'Not specified';
+    if (min && max) return `$${min.toLocaleString()} - $${max.toLocaleString()}`;
+    if (min) return `From $${min.toLocaleString()}`;
+    if (max) return `Up to $${max.toLocaleString()}`;
+  };
+
+  const getJobTypeColor = (type) => {
+    switch (type) {
+      case 'full-time': return 'bg-green-100 text-green-800 border-green-200';
+      case 'part-time': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'contract': return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'internship': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'remote': return 'bg-cyan-100 text-cyan-800 border-cyan-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const getDaysAgo = (dateString) => {
+    const postedDate = new Date(dateString);
+    const currentDate = new Date();
+    const diffTime = Math.abs(currentDate - postedDate);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  };
 
   const features = [
     {
@@ -233,7 +488,11 @@ function HomePage() {
       items: ['Profile Management', 'Job Browsing & Search', 'Easy Application Process', 'Real-time Notifications'],
       linkText: 'Join as Candidate',
       iconBg: 'from-indigo-500 to-purple-600',
-      featured: false
+      featured: false,
+      onClick: () => {
+        setShowRegisterModal(true);
+        setRegisterActiveTab('candidate');
+      }
     },      
     {
       icon: FaBuilding,
@@ -242,7 +501,11 @@ function HomePage() {
       items: ['Job Posting & Management', 'Application Review System', 'Candidate Shortlisting', 'Interview Scheduling'],
       linkText: 'Post Jobs Now',
       iconBg: 'from-pink-500 to-red-500',
-      featured: true
+      featured: true,
+      onClick: () => {
+        setShowRegisterModal(true);
+        setRegisterActiveTab('company');
+      }
     }
   ]
 
@@ -301,6 +564,7 @@ function HomePage() {
             </div>
             <ul className="hidden md:flex items-center gap-8">
               <li><a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Home<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
+              <li><a href="#job-theme" onClick={(e) => handleNavClick(e, '#job-theme')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Browse Jobs<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
               <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Features<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
               <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">How It Works<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
               <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors relative group">Benefits<span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-pink-500 transition-all group-hover:w-full"></span></a></li>
@@ -320,6 +584,7 @@ function HomePage() {
             <div className="md:hidden py-4 border-t border-slate-200">
               <ul className="flex flex-col gap-4">
                 <li><a href="#home" onClick={(e) => handleNavClick(e, '#home')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Home</a></li>
+                <li><a href="#job-theme" onClick={(e) => handleNavClick(e, '#job-theme')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Browse Jobs</a></li>
                 <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Features</a></li>
                 <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">How It Works</a></li>
                 <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-800 font-medium hover:text-indigo-600 transition-colors block">Benefits</a></li>
@@ -385,8 +650,243 @@ function HomePage() {
         </div>
       </section>
 
+      {/* ===== JOB THEME SECTION - WITH WORKING LINKS ===== */}
+      <section id="job-theme" className="py-20 bg-white">
+        <div className="container mx-auto px-5">
+          {/* Section Header */}
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">
+              Browse Opportunities
+            </span>
+            <h2 className="text-4xl md:text-5xl font-extrabold mb-4 text-slate-900">
+              Find Your <span className="gradient-text">Dream Job</span>
+            </h2>
+            <p className="text-lg text-slate-600 leading-relaxed">
+              Explore thousands of job opportunities from top companies around the world
+            </p>
+          </div>
+
+          {/* Search Bar */}
+          <div className="bg-white rounded-xl shadow-lg border border-slate-200 p-6 mb-12">
+            <div className="flex flex-col lg:flex-row gap-4">
+              <div className="flex-1 relative">
+                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search jobs, companies, or keywords..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyPress={handleSearchKeyPress}
+                  className="w-full pl-10 pr-4 py-4 border border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 transition-all"
+                />
+              </div>
+              <button 
+                onClick={handleSearch}
+                className="flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                <FaSearch />
+                Search Jobs
+              </button>
+            </div>
+            
+            {/* Popular Searches */}
+            <div className="flex flex-wrap items-center gap-3 mt-4">
+              <span className="text-sm text-slate-500">Popular:</span>
+              {['React Developer', 'Product Manager', 'UX Designer', 'DevOps', 'Data Scientist'].map((term, index) => (
+                <button 
+                  key={index} 
+                  onClick={() => handlePopularSearch(term)}
+                  className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm hover:bg-indigo-100 hover:text-indigo-700 transition-colors"
+                >
+                  {term}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Job Categories */}
+          <div className="mb-16">
+            <div className="flex items-center justify-between mb-8">
+              <h3 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                <FaFilter className="text-indigo-600" />
+                Browse by Category
+              </h3>
+              <button 
+                onClick={handleBrowseAllJobs}
+                className="text-indigo-600 font-semibold hover:text-indigo-800 flex items-center gap-2"
+              >
+                View All Categories
+                <FaArrowRight className="text-sm" />
+              </button>
+            </div>
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
+              {jobCategories.map((category, index) => {
+                const Icon = category.icon;
+                return (
+                  <button 
+                    key={index} 
+                    onClick={() => handleCategoryClick(category.name)}
+                    className="group bg-white p-4 rounded-xl border border-slate-200 hover:border-transparent hover:shadow-xl transition-all hover:-translate-y-1 text-center"
+                  >
+                    <div className={`w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br ${category.color} bg-opacity-10 group-hover:scale-110 transition-transform flex items-center justify-center`}>
+                      <Icon className="text-white text-xl" />
+                    </div>
+                    <h4 className="font-semibold text-slate-800 text-sm mb-1">{category.name}</h4>
+                    <p className="text-xs text-slate-500">{category.count} jobs</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Featured Jobs */}
+          <div className="mb-16">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h3 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                  <FaStar className="text-yellow-500" />
+                  Featured Jobs
+                </h3>
+                <p className="text-slate-600 mt-1">Hand-picked opportunities for you</p>
+              </div>
+              <button 
+                onClick={handleBrowseAllJobs}
+                className="text-indigo-600 font-semibold hover:text-indigo-800 flex items-center gap-2"
+              >
+                Browse All Jobs
+                <FaArrowRight className="text-sm" />
+              </button>
+            </div>
+            
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredJobs.map((job) => (
+                <div 
+                  key={job.id} 
+                  className="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-xl transition-all hover:-translate-y-1 hover:border-indigo-200 group cursor-pointer"
+                  onClick={() => handleViewDetails(job.id)}
+                >
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold">
+                        {job.logo}
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+                          {job.title}
+                        </h4>
+                        <p className="text-sm text-slate-600">{job.company_name}</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleSaveJob(job.id);
+                      }}
+                      className="text-slate-400 hover:text-red-500 transition-colors"
+                    >
+                      {savedJobs.has(job.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
+                    </button>
+                  </div>
+                  
+                  <div className="flex flex-wrap items-center gap-3 mb-4">
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <FaMapMarkerAlt2 className="text-indigo-400" />
+                      <span className="line-clamp-1">{job.location}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <FaDollarSign className="text-green-500" />
+                      <span>{formatSalary(job.salary_min, job.salary_max)}</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <FaClock className="text-blue-500" />
+                      <span>{getDaysAgo(job.posted_at)} days ago</span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getJobTypeColor(job.job_type)}`}>
+                      {job.job_type.replace('-', ' ').toUpperCase()}
+                    </span>
+                    {job.categories.map((category, idx) => (
+                      <span key={idx} className="px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-xs border border-slate-200">
+                        {category}
+                      </span>
+                    ))}
+                  </div>
+                  
+                  <p className="text-sm text-slate-600 mb-4 line-clamp-2">
+                    {job.description}
+                  </p>
+                  
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span className="text-xs text-slate-400 flex items-center gap-1">
+                      <FaBookmark className="text-xs" />
+                      Posted {getDaysAgo(job.posted_at)} days ago
+                    </span>
+                    <button 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleViewDetails(job.id);
+                      }}
+                      className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                    >
+                      View Details
+                      <FaArrowRight className="text-xs" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Popular Locations */}
+          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-8">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <FaMapMarkerAlt2 className="text-indigo-600" />
+                Popular Locations
+              </h3>
+              <span className="text-sm text-indigo-600 font-semibold">5,000+ jobs available</span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {popularLocations.map((location, index) => (
+                <button 
+                  key={index}
+                  onClick={() => handleLocationClick(location)}
+                  className="px-4 py-2 bg-white rounded-full border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-700 transition-all flex items-center gap-2 text-sm"
+                >
+                  <FaMapMarkerAlt2 className="text-indigo-400 text-xs" />
+                  {location}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+              <div className="text-3xl font-bold gradient-text mb-2">10K+</div>
+              <div className="text-sm text-slate-600">Active Jobs</div>
+            </div>
+            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+              <div className="text-3xl font-bold gradient-text mb-2">5K+</div>
+              <div className="text-sm text-slate-600">Companies</div>
+            </div>
+            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+              <div className="text-3xl font-bold gradient-text mb-2">50K+</div>
+              <div className="text-sm text-slate-600">Candidates</div>
+            </div>
+            <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
+              <div className="text-3xl font-bold gradient-text mb-2">98%</div>
+              <div className="text-sm text-slate-600">Satisfaction</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
-      <section id="features" className="py-24 bg-white">
+      <section id="features" className="py-24 bg-slate-50">
         <div className="container mx-auto px-5">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">Features</span>
@@ -410,10 +910,10 @@ function HomePage() {
                       </li>
                     ))}
                   </ul>
-                  <button onClick={() => { 
-                    setShowRegisterModal(true); 
-                    setRegisterActiveTab(feature.title.includes('Candidate') ? 'candidate' : 'company');
-                  }} className="flex items-center gap-2 text-indigo-600 font-semibold hover:gap-4 transition-all">
+                  <button 
+                    onClick={feature.onClick}
+                    className="flex items-center gap-2 text-indigo-600 font-semibold hover:gap-4 transition-all"
+                  >
                     {feature.linkText}
                     <FaArrowRight />
                   </button>
@@ -425,7 +925,7 @@ function HomePage() {
       </section>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 bg-slate-50">
+      <section id="how-it-works" className="py-24 bg-white">
         <div className="container mx-auto px-5">
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">Process</span>
@@ -438,7 +938,7 @@ function HomePage() {
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {(activeTab === 'candidate' ? candidateSteps : companySteps).map((step, index) => (
-              <div key={index} className="bg-white p-6 rounded-xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1">
+              <div key={index} className="bg-slate-50 p-6 rounded-xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-1">
                 <div className="text-5xl font-extrabold gradient-text mb-4">{step.number}</div>
                 <h3 className="text-xl font-bold mb-3 text-slate-900">{step.title}</h3>
                 <p className="text-slate-600 leading-relaxed">{step.description}</p>
@@ -449,7 +949,7 @@ function HomePage() {
       </section>
 
       {/* Benefits Section */}
-      <section id="benefits" className="py-24 bg-white">
+      <section id="benefits" className="py-24 bg-slate-50">
         <div className="container mx-auto px-5">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
@@ -523,16 +1023,30 @@ function HomePage() {
               <h4 className="text-lg font-bold mb-4">Platform</h4>
               <ul className="space-y-3">
                 <li><a href="#features" onClick={(e) => handleNavClick(e, '#features')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Features</a></li>
+                <li><a href="#job-theme" onClick={(e) => handleNavClick(e, '#job-theme')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Browse Jobs</a></li>
                 <li><a href="#how-it-works" onClick={(e) => handleNavClick(e, '#how-it-works')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">How It Works</a></li>
                 <li><a href="#benefits" onClick={(e) => handleNavClick(e, '#benefits')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Benefits</a></li>
-                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Pricing</a></li>
               </ul>
             </div>
             <div>
               <h4 className="text-lg font-bold mb-4">For Users</h4>
               <ul className="space-y-3">
-                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Candidate Portal</a></li>
-                <li><a href="#" className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Company Portal</a></li>
+                <li>
+                  <button 
+                    onClick={handleCandidatePortalClick}
+                    className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  >
+                    Candidate Portal
+                  </button>
+                </li>
+                <li>
+                  <button 
+                    onClick={handleCompanyPortalClick}
+                    className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  >
+                    Company Portal
+                  </button>
+                </li>
                 <li><a href="#contact" onClick={(e) => handleNavClick(e, '#contact')} className="text-slate-400 hover:text-white transition-colors flex items-center gap-2">Support</a></li>
               </ul>
             </div>
@@ -570,13 +1084,45 @@ function HomePage() {
               </div>
             )}
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <input type="email" name="email" placeholder="Email Address" value={loginFormData.email} onChange={(e) => setLoginFormData({...loginFormData, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <input type="password" name="password" placeholder="Password" value={loginFormData.password} onChange={(e) => setLoginFormData({...loginFormData, password: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-              <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50">
+              <input 
+                type="email" 
+                name="email" 
+                placeholder="Email Address" 
+                value={loginFormData.email} 
+                onChange={(e) => setLoginFormData({...loginFormData, email: e.target.value})} 
+                required 
+                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+              />
+              <input 
+                type="password" 
+                name="password" 
+                placeholder="Password" 
+                value={loginFormData.password} 
+                onChange={(e) => setLoginFormData({...loginFormData, password: e.target.value})} 
+                required 
+                className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+              />
+              <button 
+                type="submit" 
+                disabled={loading} 
+                className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50"
+              >
                 {loading ? 'Logging in...' : 'Login'}
               </button>
             </form>
-            <p className="text-center mt-6 text-slate-600">Don't have an account? <button onClick={() => { setShowLoginModal(false); setShowRegisterModal(true); setError('') }} className="text-indigo-600 font-semibold hover:underline">Register here</button></p>
+            <p className="text-center mt-6 text-slate-600">
+              Don't have an account? 
+              <button 
+                onClick={() => { 
+                  setShowLoginModal(false); 
+                  setShowRegisterModal(true); 
+                  setError('') 
+                }} 
+                className="text-indigo-600 font-semibold hover:underline ml-1"
+              >
+                Register here
+              </button>
+            </p>
             
             {/* Demo Credentials */}
             <div className="mt-6 p-4 bg-slate-50 rounded-lg">
@@ -591,7 +1137,7 @@ function HomePage() {
         </div>
       )}
 
-      {/* Register Modal - FULL SCREEN VERSION */}
+      {/* Register Modal */}
       {showRegisterModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto" onClick={() => setShowRegisterModal(false)}>
           <div className="min-h-screen flex items-start justify-center p-4 py-8">
@@ -604,16 +1150,22 @@ function HomePage() {
                 <h2 className="text-3xl font-bold mb-6 text-slate-900 text-center">Create Your Account</h2>
                 
                 <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-lg max-w-md mx-auto">
-                  <button onClick={() => { 
-                    setRegisterActiveTab('candidate'); 
-                    setError(''); 
-                  }} className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>
+                  <button 
+                    onClick={() => { 
+                      setRegisterActiveTab('candidate'); 
+                      setError(''); 
+                    }} 
+                    className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'candidate' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}
+                  >
                     Candidate
                   </button>
-                  <button onClick={() => { 
-                    setRegisterActiveTab('company'); 
-                    setError(''); 
-                  }} className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}>
+                  <button 
+                    onClick={() => { 
+                      setRegisterActiveTab('company'); 
+                      setError(''); 
+                    }} 
+                    className={`flex-1 py-3 rounded-md font-semibold transition-all ${registerActiveTab === 'company' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600'}`}
+                  >
                     Company
                   </button>
                 </div>
@@ -630,24 +1182,61 @@ function HomePage() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium text-slate-700 mb-1">First Name *</label>
-                          <input type="text" name="firstName" placeholder="First Name" value={candidateRegisterForm.firstName} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, firstName: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                          <input 
+                            type="text" 
+                            name="firstName" 
+                            placeholder="First Name" 
+                            value={candidateRegisterForm.firstName} 
+                            onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, firstName: e.target.value})} 
+                            required 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                          />
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-slate-700 mb-1">Last Name *</label>
-                          <input type="text" name="lastName" placeholder="Last Name" value={candidateRegisterForm.lastName} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, lastName: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                          <input 
+                            type="text" 
+                            name="lastName" 
+                            placeholder="Last Name" 
+                            value={candidateRegisterForm.lastName} 
+                            onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, lastName: e.target.value})} 
+                            required 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                          />
                         </div>
                       </div>
                       
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Email Address *</label>
-                        <input type="email" name="email" placeholder="Email Address" value={candidateRegisterForm.email} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, email: e.target.value})} required className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                        <input 
+                          type="email" 
+                          name="email" 
+                          placeholder="Email Address" 
+                          value={candidateRegisterForm.email} 
+                          onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, email: e.target.value})} 
+                          required 
+                          className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                        />
                       </div>
                       
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Password *</label>
                         <div className="relative">
-                          <input type={showPassword ? "text" : "password"} name="password" placeholder="Password (min. 6 characters)" value={candidateRegisterForm.password} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, password: e.target.value})} required minLength="6" className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
-                          <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                          <input 
+                            type={showPassword ? "text" : "password"} 
+                            name="password" 
+                            placeholder="Password (min. 6 characters)" 
+                            value={candidateRegisterForm.password} 
+                            onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, password: e.target.value})} 
+                            required 
+                            minLength="6" 
+                            className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                          />
+                          <button 
+                            type="button" 
+                            onClick={() => setShowPassword(!showPassword)} 
+                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+                          >
                             {showPassword ? <FaEyeSlash /> : <FaEye />}
                           </button>
                         </div>
@@ -655,10 +1244,21 @@ function HomePage() {
                       
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number (optional)</label>
-                        <input type="tel" name="phone" placeholder="Phone Number" value={candidateRegisterForm.phone} onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, phone: e.target.value})} className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" />
+                        <input 
+                          type="tel" 
+                          name="phone" 
+                          placeholder="Phone Number" 
+                          value={candidateRegisterForm.phone} 
+                          onChange={(e) => setCandidateRegisterForm({...candidateRegisterForm, phone: e.target.value})} 
+                          className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
+                        />
                       </div>
                       
-                      <button type="submit" disabled={loading} className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50 mt-6">
+                      <button 
+                        type="submit" 
+                        disabled={loading} 
+                        className="w-full px-6 py-3 rounded-lg font-semibold text-white gradient-primary shadow-lg hover:shadow-xl transition-all disabled:opacity-50 mt-6"
+                      >
                         {loading ? 'Creating Account...' : 'Register as Candidate'}
                       </button>
                     </form>
@@ -809,7 +1409,11 @@ function HomePage() {
                                 minLength="6"
                                 className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
                               />
-                              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400">
+                              <button 
+                                type="button" 
+                                onClick={() => setShowPassword(!showPassword)} 
+                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400"
+                              >
                                 {showPassword ? <FaEyeSlash /> : <FaEye />}
                               </button>
                             </div>

@@ -11,7 +11,18 @@ const router = express.Router();
 // Configure multer for file uploads
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = 'uploads/candidates';
+    let uploadDir = 'uploads/candidates';
+    
+    // Different directories for different file types
+    if (file.fieldname === 'cv') {
+      uploadDir = 'uploads/candidates/cvs';
+    } else if (file.fieldname === 'photo') {
+      uploadDir = 'uploads/candidates/photos';
+    } else {
+      uploadDir = 'uploads/candidates';
+    }
+    
+    // Create directory if it doesn't exist
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });
     }
@@ -19,27 +30,69 @@ const storage = multer.diskStorage({
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    const ext = path.extname(file.originalname);
+    // Sanitize filename
+    const sanitizedName = file.originalname
+      .replace(ext, '')
+      .replace(/[^a-zA-Z0-9]/g, '_')
+      .substring(0, 50);
+    cb(null, file.fieldname + '-' + uniqueSuffix + ext);
   }
 });
 
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|pdf|doc|docx/;
+// File filter for CV uploads
+const cvFileFilter = (req, file, cb) => {
+  const allowedTypes = /pdf|doc|docx/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = allowedTypes.test(file.mimetype);
+  
+  // Check MIME types
+  const allowedMimeTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  ];
+  
+  if (allowedMimeTypes.includes(file.mimetype) && extname) {
+    return cb(null, true);
+  } else {
+    cb(new Error('Only PDF, DOC, and DOCX files are allowed for CV'));
+  }
+};
+
+// Combined file filter for different field names
+const fileFilter = (req, file, cb) => {
+  if (file.fieldname === 'photo') {
+    // Photo filter
+    const allowedTypes = /jpeg|jpg|png|gif/;
     const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
     const mimetype = allowedTypes.test(file.mimetype);
     
     if (mimetype && extname) {
       return cb(null, true);
     } else {
-      cb(new Error('Only images, PDFs, and Word documents are allowed'));
+      cb(new Error('Only images (JPEG, JPG, PNG, GIF) are allowed for photos'));
     }
+  } else if (file.fieldname === 'cv') {
+    // CV filter
+    return cvFileFilter(req, file, cb);
+  } else {
+    cb(new Error('Invalid field name'));
   }
+};
+
+// Configure multer with different limits for different files
+const upload = multer({
+  storage: storage,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit for CV
+  },
+  fileFilter: fileFilter
 });
+
+// Create separate upload handlers
+const uploadPhoto = upload.single('photo');
+const uploadCV = upload.single('cv');
 
 // All candidate routes require candidate authentication
 router.use(protect);
@@ -442,7 +495,7 @@ router.put('/profile/basic', [
 // @route   POST /api/candidate/profile/photo
 // @desc    Upload candidate photo
 // @access  Private (Candidate)
-router.post('/profile/photo', upload.single('photo'), async (req, res) => {
+router.post('/profile/photo', uploadPhoto, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({
@@ -463,7 +516,7 @@ router.post('/profile/photo', upload.single('photo'), async (req, res) => {
     res.json({
       success: true,
       message: 'Photo uploaded successfully',
-      photoUrl: `/uploads/candidates/${req.file.filename}`
+      photoUrl: `/uploads/candidates/photos/${req.file.filename}`
     });
 
   } catch (error) {
@@ -473,6 +526,265 @@ router.post('/profile/photo', upload.single('photo'), async (req, res) => {
       message: error.message || 'Server error'
     });
   }
+});
+
+// @route   GET /api/candidate/profile/cv
+// @desc    Get CV information
+// @access  Private (Candidate)
+router.get('/profile/cv', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+
+    const result = await queryWithTimeout(
+      `SELECT cv_url, cv_original_name, cv_uploaded_at 
+       FROM candidates 
+       WHERE id = $1`,
+      [candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Candidate not found'
+      });
+    }
+
+    const cvInfo = result.rows[0];
+    
+    // Construct full URL if cv_url exists
+    if (cvInfo.cv_url) {
+      cvInfo.cv_url = `/uploads/candidates/cvs/${cvInfo.cv_url.split('/').pop()}`;
+    }
+
+    res.json({
+      success: true,
+      data: cvInfo
+    });
+
+  } catch (error) {
+    console.error('Get CV info error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+// @route   DELETE /api/candidate/profile/cv
+// @desc    Delete candidate CV
+// @access  Private (Candidate)
+router.delete('/profile/cv', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+
+    // Get current CV path
+    const result = await queryWithTimeout(
+      'SELECT cv_url FROM candidates WHERE id = $1',
+      [candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Candidate not found'
+      });
+    }
+
+    const cvPath = result.rows[0].cv_url;
+
+    // Update database to remove CV reference
+    await queryWithTimeout(
+      `UPDATE candidates 
+       SET cv_url = NULL, 
+           cv_original_name = NULL,
+           cv_uploaded_at = NULL,
+           updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $1`,
+      [candidateId]
+    );
+
+    // Delete the physical file if it exists
+    if (cvPath && fs.existsSync(cvPath)) {
+      try {
+        fs.unlinkSync(cvPath);
+      } catch (unlinkErr) {
+        console.warn('Failed to delete CV file:', unlinkErr);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'CV deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('Delete CV error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+// @route   GET /api/candidate/download/cv
+// @desc    Download candidate CV
+// @access  Private (Candidate)
+router.get('/download/cv', async (req, res) => {
+  try {
+    const candidateId = req.user.id;
+
+    const result = await queryWithTimeout(
+      'SELECT cv_url, cv_original_name FROM candidates WHERE id = $1',
+      [candidateId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Candidate not found'
+      });
+    }
+
+    const cvPath = result.rows[0].cv_url;
+    const originalName = result.rows[0].cv_original_name;
+
+    if (!cvPath || !fs.existsSync(cvPath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'CV not found'
+      });
+    }
+
+    // Set download headers
+    res.download(cvPath, originalName || 'resume.pdf', (err) => {
+      if (err) {
+        console.error('CV download error:', err);
+        if (!res.headersSent) {
+          res.status(500).json({
+            success: false,
+            message: 'Error downloading file'
+          });
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Download CV error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
+  }
+});
+
+
+
+// @route   POST /api/candidate/profile/cv
+// @desc    Upload candidate CV/Resume
+// @access  Private (Candidate)
+router.post('/profile/cv', (req, res) => {
+  console.log('📄 CV upload endpoint called');
+  console.log('User from middleware:', req.user ? req.user.id : 'No user');
+  console.log('Headers:', req.headers);
+  
+  uploadCV(req, res, async (err) => {
+    if (err) {
+      console.error('CV upload multer error:', err);
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'File upload failed'
+      });
+    }
+
+    try {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'No file uploaded'
+        });
+      }
+
+      const candidateId = req.user.id;
+      console.log('Uploading CV for candidate:', candidateId);
+      console.log('File details:', {
+        originalname: req.file.originalname,
+        size: req.file.size,
+        path: req.file.path
+      });
+
+      const cvPath = req.file.path;
+      const originalName = req.file.originalname;
+
+      // Check file size (10MB limit already enforced by multer)
+      const fileSizeInMB = req.file.size / (1024 * 1024);
+      if (fileSizeInMB > 10) {
+        // Delete the uploaded file
+        fs.unlinkSync(cvPath);
+        return res.status(400).json({
+          success: false,
+          message: 'File size too large. Maximum size is 10MB'
+        });
+      }
+
+      // Get old CV path to delete later
+      const oldCVResult = await queryWithTimeout(
+        'SELECT cv_url FROM candidates WHERE id = $1',
+        [candidateId]
+      );
+
+      // Update candidate with CV information
+      const result = await queryWithTimeout(
+        `UPDATE candidates 
+         SET cv_url = $1, 
+             cv_original_name = $2,
+             cv_uploaded_at = CURRENT_TIMESTAMP,
+             updated_at = CURRENT_TIMESTAMP 
+         WHERE id = $3
+         RETURNING cv_url, cv_original_name, cv_uploaded_at`,
+        [cvPath, originalName, candidateId]
+      );
+
+      // Delete old CV file if it exists and is different from new one
+      if (oldCVResult.rows[0]?.cv_url && oldCVResult.rows[0].cv_url !== cvPath) {
+        try {
+          if (fs.existsSync(oldCVResult.rows[0].cv_url)) {
+            fs.unlinkSync(oldCVResult.rows[0].cv_url);
+          }
+        } catch (unlinkErr) {
+          console.warn('Failed to delete old CV file:', unlinkErr);
+        }
+      }
+
+      // Construct URL for frontend access
+      const cvUrl = `/uploads/candidates/cvs/${req.file.filename}`;
+
+      res.json({
+        success: true,
+        data: {
+          cv_url: cvUrl,
+          cv_original_name: originalName,
+          cv_uploaded_at: result.rows[0]?.cv_uploaded_at
+        },
+        message: 'CV uploaded successfully'
+      });
+
+    } catch (error) {
+      console.error('CV upload database error:', error);
+      
+      // Delete the uploaded file if database update fails
+      if (req.file && req.file.path && fs.existsSync(req.file.path)) {
+        try {
+          fs.unlinkSync(req.file.path);
+        } catch (unlinkErr) {
+          console.warn('Failed to delete uploaded file:', unlinkErr);
+        }
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: 'Server error while uploading CV'
+      });
+    }
+  });
 });
 
 // @route   POST /api/candidate/profile/personal

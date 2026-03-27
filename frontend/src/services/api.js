@@ -1,3 +1,4 @@
+import axios from "axios"
 // api.js - Updated to match backend routes
 const API_URL = 'http://localhost:5000/api';
 
@@ -668,6 +669,104 @@ export const candidateAPI = {
     });
     return handleResponse(response);
   },
+
+  uploadCV: async (file) => {
+    const formData = new FormData();
+    formData.append('cv', file);
+    
+    const token = localStorage.getItem('hrm_token'); // FIXED: Use hrm_token instead of token
+    console.log('Uploading CV with token:', token ? token.substring(0, 20) + '...' : 'No token');
+    
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+    
+    try {
+      const response = await axios.post(`${API_URL}/candidate/profile/cv`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${token}`
+        },
+        timeout: 30000 // 30 second timeout for file upload
+      });
+      return response.data;
+    } catch (error) {
+      console.error('CV upload error details:', error);
+      if (error.response) {
+        // The request was made and the server responded with a status code
+        throw new Error(error.response.data?.message || `Upload failed: ${error.response.status}`);
+      } else if (error.request) {
+        // The request was made but no response was received
+        throw new Error('No response from server. Please check your connection.');
+      } else {
+        // Something happened in setting up the request
+        throw new Error(error.message || 'Failed to upload CV');
+      }
+    }
+  },
+  
+  getCVInfo: async () => {
+    const token = localStorage.getItem('hrm_token'); // FIXED: Use hrm_token
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+    
+    try {
+      const response = await axios.get(`${API_URL}/candidate/profile/cv`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Get CV info error:', error);
+      if (error.response) {
+        throw new Error(error.response.data?.message || 'Failed to fetch CV info');
+      }
+      throw new Error('Network error while fetching CV info');
+    }
+  },
+  
+  deleteCV: async () => {
+    const token = localStorage.getItem('hrm_token'); // FIXED: Use hrm_token
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+    
+    try {
+      const response = await axios.delete(`${API_URL}/candidate/profile/cv`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Delete CV error:', error);
+      if (error.response) {
+        throw new Error(error.response.data?.message || 'Failed to delete CV');
+      }
+      throw new Error('Network error while deleting CV');
+    }
+  },
+  
+  downloadCV: async () => {
+    const token = localStorage.getItem('hrm_token'); // FIXED: Use hrm_token
+    if (!token) {
+      throw new Error('No authentication token found');
+    }
+    
+    try {
+      const response = await axios.get(`${API_URL}/candidate/download/cv`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+        responseType: 'blob',
+        timeout: 30000
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Download CV error:', error);
+      if (error.response) {
+        throw new Error(error.response.data?.message || 'Failed to download CV');
+      }
+      throw new Error('Network error while downloading CV');
+    }
+  }
+
 };
 
 // Admin Client Requests API
