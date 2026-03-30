@@ -235,6 +235,37 @@ export const authAPI = {
     }
     
     return { success: true, message: 'Logged out successfully' };
+  },
+
+  forgotPassword: async (email, userType) => {
+    const response = await fetch(`${API_URL}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, userType }),
+    });
+    return handleResponse(response);
+  },
+  
+  resetPassword: async (token, newPassword, userType) => {
+    const response = await fetch(`${API_URL}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token, newPassword, userType }),
+    });
+    return handleResponse(response);
+  },
+  
+  changePassword: async (currentPassword, newPassword) => {
+    const token = localStorage.getItem('hrm_token');
+    const response = await fetch(`${API_URL}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+    return handleResponse(response);
   }
 };
 

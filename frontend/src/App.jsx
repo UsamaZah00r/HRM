@@ -21,6 +21,8 @@ import CandidateApplications from './pages/CandidateApplications'
 import JobDetail from './pages/JobDetail'
 import AdminManagement from './pages/adminManagement'
 import { DebugAuth } from './components/DebugAuth'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 
 function App() {
   return (
@@ -32,6 +34,8 @@ function App() {
           <Routes>
             {/* Public Route */}
             <Route path="/" element={<HomePage />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             
             {/* Admin Routes */}
             <Route 

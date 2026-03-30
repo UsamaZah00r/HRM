@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { candidateAPI } from '../services/api'
 import {
   FaBriefcase, FaArrowRight, FaPlayCircle, FaUserTie, FaBuilding, FaChartLine,
   FaUserCircle, FaCheck, FaBolt, FaMobileAlt, FaUsers,
   FaPhone, FaEnvelope, FaMapMarkerAlt, FaFacebook, FaTwitter, FaLinkedin, FaInstagram,
   FaTimes, FaEye, FaEyeSlash, FaSearch, FaFilter, FaMapMarkerAlt as FaMapMarkerAlt2,
   FaClock, FaDollarSign, FaHeart, FaRegHeart, FaBookmark, FaStar, FaLaptopCode,
-  FaChartBar, FaBullhorn, FaPencilAlt, FaCalculator, FaCogs, FaShieldAlt
+  FaChartBar, FaBullhorn, FaPencilAlt, FaCalculator, FaCogs, FaShieldAlt, FaSpinner
 } from 'react-icons/fa'
 
 function HomePage() {
@@ -26,6 +27,16 @@ function HomePage() {
   const [savedJobs, setSavedJobs] = useState(new Set())
   const [searchTerm, setSearchTerm] = useState('')
   const [redirectAfterLogin, setRedirectAfterLogin] = useState(null)
+  const [jobs, setJobs] = useState([])
+  const [loadingJobs, setLoadingJobs] = useState(false)
+  const [jobCategories, setJobCategories] = useState([])
+  const [popularLocations, setPopularLocations] = useState([])
+  const [jobStats, setJobStats] = useState({
+    totalJobs: 0,
+    totalCompanies: 0,
+    totalCandidates: 0,
+    satisfactionRate: 98
+  })
   
   // Company registration form
   const [companyRegisterForm, setCompanyRegisterForm] = useState({
@@ -56,121 +67,183 @@ function HomePage() {
     phone: ''
   })
 
-  // Featured jobs for theme showcase
-  const [featuredJobs] = useState([
-    {
-      id: 1,
-      title: "Senior Frontend Developer",
-      job_title: "Senior Frontend Developer",
-      company_name: "TechCorp Solutions",
-      location: "San Francisco, CA (Remote)",
-      salary_min: 120000,
-      salary_max: 150000,
-      job_type: "full-time",
-      categories: ["Development", "React"],
-      posted_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Looking for an experienced frontend developer with React expertise to lead our UI team.",
-      logo: "TC"
-    },
-    {
-      id: 2,
-      title: "Product Manager",
-      job_title: "Product Manager",
-      company_name: "InnovateLabs",
-      location: "New York, NY",
-      salary_min: 110000,
-      salary_max: 140000,
-      job_type: "full-time",
-      categories: ["Product", "Management"],
-      posted_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Drive product strategy and roadmap for our flagship SaaS platform.",
-      logo: "IL"
-    },
-    {
-      id: 3,
-      title: "UX/UI Designer",
-      job_title: "UX/UI Designer",
-      company_name: "Creative Studio",
-      location: "Remote",
-      salary_min: 90000,
-      salary_max: 120000,
-      job_type: "contract",
-      categories: ["Design", "UX"],
-      posted_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Create beautiful, intuitive interfaces for web and mobile applications.",
-      logo: "CS"
-    },
-    {
-      id: 4,
-      title: "DevOps Engineer",
-      job_title: "DevOps Engineer",
-      company_name: "CloudScale",
-      location: "Austin, TX",
-      salary_min: 130000,
-      salary_max: 160000,
-      job_type: "full-time",
-      categories: ["Infrastructure", "DevOps"],
-      posted_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Build and maintain our cloud infrastructure with AWS and Kubernetes.",
-      logo: "CS"
-    },
-    {
-      id: 5,
-      title: "Marketing Specialist",
-      job_title: "Marketing Specialist",
-      company_name: "GrowthHackers",
-      location: "Chicago, IL",
-      salary_min: 65000,
-      salary_max: 85000,
-      job_type: "part-time",
-      categories: ["Marketing", "Digital"],
-      posted_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Execute digital marketing campaigns across multiple channels.",
-      logo: "GH"
-    },
-    {
-      id: 6,
-      title: "Data Analyst",
-      job_title: "Data Analyst",
-      company_name: "DataMinds",
-      location: "Remote",
-      salary_min: 80000,
-      salary_max: 105000,
-      job_type: "full-time",
-      categories: ["Data", "Analytics"],
-      posted_at: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString(),
-      description: "Transform complex data into actionable insights for business decisions.",
-      logo: "DM"
+  // Load real jobs data
+  const loadJobs = async () => {
+    try {
+      setLoadingJobs(true)
+      const response = await candidateAPI.getJobs({ limit: 6 })
+      if (response.success) {
+        setJobs(response.data || [])
+        setJobStats(prev => ({ ...prev, totalJobs: response.pagination?.total || 0 }))
+      }
+    } catch (err) {
+      console.error('Failed to load jobs:', err)
+      setJobs([])
+    } finally {
+      setLoadingJobs(false)
     }
-  ]);
+  }
 
-  // Job categories for theme
-  const jobCategories = [
-    { icon: FaLaptopCode, name: "Technology", count: "2,345", color: "from-blue-500 to-cyan-500" },
-    { icon: FaChartBar, name: "Finance", count: "1,234", color: "from-green-500 to-emerald-500" },
-    { icon: FaBullhorn, name: "Marketing", count: "987", color: "from-purple-500 to-pink-500" },
-    { icon: FaPencilAlt, name: "Design", count: "756", color: "from-yellow-500 to-orange-500" },
-    { icon: FaCalculator, name: "Accounting", count: "543", color: "from-indigo-500 to-blue-500" },
-    { icon: FaCogs, name: "Engineering", count: "1,876", color: "from-red-500 to-rose-500" },
-    { icon: FaShieldAlt, name: "Security", count: "432", color: "from-gray-700 to-gray-900" },
-    { icon: FaUsers, name: "HR", count: "321", color: "from-teal-500 to-cyan-500" }
-  ];
+  // Load job categories (from API or generate from jobs)
+  const loadJobCategories = async () => {
+    try {
+      // Try to fetch categories from API if endpoint exists
+      // If not, we'll generate from jobs data
+      const response = await candidateAPI.getJobs({ limit: 100 })
+      if (response.success && response.data) {
+        // Extract unique categories from jobs
+        const categoriesMap = new Map()
+        response.data.forEach(job => {
+          if (job.categories && job.categories.length) {
+            job.categories.forEach(cat => {
+              if (!categoriesMap.has(cat)) {
+                categoriesMap.set(cat, { name: cat, count: 1 })
+              } else {
+                categoriesMap.get(cat).count++
+              }
+            })
+          }
+        })
+        
+        const categories = Array.from(categoriesMap.values())
+          .sort((a, b) => b.count - a.count)
+          .slice(0, 8)
+          .map(cat => ({
+            name: cat.name,
+            count: cat.count.toString(),
+            icon: getCategoryIcon(cat.name),
+            color: getCategoryColor(cat.name)
+          }))
+        
+        setJobCategories(categories.length ? categories : getDefaultCategories())
+      }
+    } catch (err) {
+      console.error('Failed to load categories:', err)
+      setJobCategories(getDefaultCategories())
+    }
+  }
 
-  // Popular locations
-  const popularLocations = [
-    "San Francisco, CA", "New York, NY", "Remote", "Austin, TX", 
-    "Seattle, WA", "Chicago, IL", "Boston, MA", "Los Angeles, CA"
-  ];
+  // Helper function to get icon based on category
+  const getCategoryIcon = (category) => {
+    const icons = {
+      'Technology': FaLaptopCode,
+      'Finance': FaChartBar,
+      'Marketing': FaBullhorn,
+      'Design': FaPencilAlt,
+      'Accounting': FaCalculator,
+      'Engineering': FaCogs,
+      'Security': FaShieldAlt,
+      'HR': FaUsers,
+      'Development': FaLaptopCode,
+      'Product': FaChartBar,
+      'Management': FaUsers,
+      'Infrastructure': FaCogs
+    }
+    return icons[category] || FaBriefcase
+  }
+
+  // Helper function to get color based on category
+  const getCategoryColor = (category) => {
+    const colors = {
+      'Technology': 'from-blue-500 to-cyan-500',
+      'Finance': 'from-green-500 to-emerald-500',
+      'Marketing': 'from-purple-500 to-pink-500',
+      'Design': 'from-yellow-500 to-orange-500',
+      'Accounting': 'from-indigo-500 to-blue-500',
+      'Engineering': 'from-red-500 to-rose-500',
+      'Security': 'from-gray-700 to-gray-900',
+      'HR': 'from-teal-500 to-cyan-500',
+      'Development': 'from-blue-500 to-cyan-500',
+      'Product': 'from-green-500 to-emerald-500',
+      'Management': 'from-purple-500 to-pink-500',
+      'Infrastructure': 'from-red-500 to-rose-500'
+    }
+    return colors[category] || 'from-indigo-500 to-purple-500'
+  }
+
+  // Get default categories if API fails
+  const getDefaultCategories = () => {
+    return [
+      { icon: FaLaptopCode, name: "Technology", count: "2,345", color: "from-blue-500 to-cyan-500" },
+      { icon: FaChartBar, name: "Finance", count: "1,234", color: "from-green-500 to-emerald-500" },
+      { icon: FaBullhorn, name: "Marketing", count: "987", color: "from-purple-500 to-pink-500" },
+      { icon: FaPencilAlt, name: "Design", count: "756", color: "from-yellow-500 to-orange-500" },
+      { icon: FaCalculator, name: "Accounting", count: "543", color: "from-indigo-500 to-blue-500" },
+      { icon: FaCogs, name: "Engineering", count: "1,876", color: "from-red-500 to-rose-500" },
+      { icon: FaShieldAlt, name: "Security", count: "432", color: "from-gray-700 to-gray-900" },
+      { icon: FaUsers, name: "HR", count: "321", color: "from-teal-500 to-cyan-500" }
+    ]
+  }
+
+  // Load popular locations from jobs data
+  const loadPopularLocations = async () => {
+    try {
+      const response = await candidateAPI.getJobs({ limit: 200 })
+      if (response.success && response.data) {
+        const locationCounts = new Map()
+        response.data.forEach(job => {
+          if (job.location) {
+            const location = job.location.split(',')[0] // Get city only
+            locationCounts.set(location, (locationCounts.get(location) || 0) + 1)
+          }
+        })
+        
+        const locations = Array.from(locationCounts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8)
+          .map(([location]) => location)
+        
+        setPopularLocations(locations.length ? locations : [
+          "San Francisco, CA", "New York, NY", "Remote", "Austin, TX", 
+          "Seattle, WA", "Chicago, IL", "Boston, MA", "Los Angeles, CA"
+        ])
+      }
+    } catch (err) {
+      console.error('Failed to load locations:', err)
+      setPopularLocations([
+        "San Francisco, CA", "New York, NY", "Remote", "Austin, TX", 
+        "Seattle, WA", "Chicago, IL", "Boston, MA", "Los Angeles, CA"
+      ])
+    }
+  }
+
+  // Load job statistics
+  const loadJobStats = async () => {
+    try {
+      // Get total jobs count
+      const jobsResponse = await candidateAPI.getJobs({ limit: 1 })
+      if (jobsResponse.success) {
+        setJobStats(prev => ({ 
+          ...prev, 
+          totalJobs: jobsResponse.pagination?.total || 0,
+          totalCompanies: Math.floor((jobsResponse.pagination?.total || 0) * 0.5) // Estimate
+        }))
+      }
+    } catch (err) {
+      console.error('Failed to load stats:', err)
+    }
+  }
+
+  // Load saved jobs from localStorage
+  useEffect(() => {
+    const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]')
+    setSavedJobs(new Set(saved))
+    
+    // Load real data
+    loadJobs()
+    loadJobCategories()
+    loadPopularLocations()
+    loadJobStats()
+  }, [])
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated() && user) {
-      // Check if there's a redirect URL stored
-      const redirectUrl = localStorage.getItem('redirectAfterLogin');
+      const redirectUrl = localStorage.getItem('redirectAfterLogin')
       if (redirectUrl) {
-        localStorage.removeItem('redirectAfterLogin');
-        navigate(redirectUrl);
-        return;
+        localStorage.removeItem('redirectAfterLogin')
+        navigate(redirectUrl)
+        return
       }
       
       switch (user.role) {
@@ -214,12 +287,6 @@ function HomePage() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  // Load saved jobs from localStorage
-  useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem('savedJobs') || '[]');
-    setSavedJobs(new Set(saved));
-  }, []);
-
   const handleNavClick = (e, href) => {
     e.preventDefault()
     if (href.startsWith('#')) {
@@ -243,12 +310,10 @@ function HomePage() {
         setShowLoginModal(false)
         setLoginFormData({ email: '', password: '' })
         
-        // Check if there's a redirect URL after login
         if (redirectAfterLogin) {
-          navigate(redirectAfterLogin);
-          setRedirectAfterLogin(null);
+          navigate(redirectAfterLogin)
+          setRedirectAfterLogin(null)
         }
-        // Navigation will be handled by useEffect
       } else {
         setError(result.error || 'Login failed')
       }
@@ -284,12 +349,10 @@ function HomePage() {
         })
         alert('Registration successful! You have been logged in.')
         
-        // Check if there's a redirect URL after registration
         if (redirectAfterLogin) {
-          navigate(redirectAfterLogin);
-          setRedirectAfterLogin(null);
+          navigate(redirectAfterLogin)
+          setRedirectAfterLogin(null)
         }
-        // Navigation will be handled by useEffect
       } else {
         setError(result.error || 'Registration failed')
       }
@@ -353,132 +416,131 @@ function HomePage() {
   }
 
   const toggleSaveJob = (jobId) => {
-    const newSaved = new Set(savedJobs);
+    const newSaved = new Set(savedJobs)
     if (newSaved.has(jobId)) {
-      newSaved.delete(jobId);
+      newSaved.delete(jobId)
     } else {
-      newSaved.add(jobId);
+      newSaved.add(jobId)
     }
-    setSavedJobs(newSaved);
-    localStorage.setItem('savedJobs', JSON.stringify([...newSaved]));
-  };
+    setSavedJobs(newSaved)
+    localStorage.setItem('savedJobs', JSON.stringify([...newSaved]))
+  }
 
   const handleViewDetails = (jobId) => {
-    // Check if user is authenticated as candidate
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate(`/candidate/jobs/${jobId}`);
+      navigate(`/candidate/jobs/${jobId}`)
     } else {
-      // Store the redirect URL
-      setRedirectAfterLogin(`/candidate/jobs/${jobId}`);
-      // Show login modal with candidate tab selected
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin(`/candidate/jobs/${jobId}`)
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleSearch = () => {
     if (searchTerm.trim()) {
       if (isAuthenticated() && user?.role === 'CANDIDATE') {
-        navigate(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`);
+        navigate(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`)
       } else {
-        setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`);
-        setLoginActiveTab('candidate');
-        setShowLoginModal(true);
+        setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(searchTerm)}`)
+        setLoginActiveTab('candidate')
+        setShowLoginModal(true)
       }
     }
-  };
+  }
 
   const handleSearchKeyPress = (e) => {
     if (e.key === 'Enter') {
-      handleSearch();
+      handleSearch()
     }
-  };
+  }
 
   const handlePopularSearch = (term) => {
-    setSearchTerm(term);
+    setSearchTerm(term)
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate(`/candidate/jobs?search=${encodeURIComponent(term)}`);
+      navigate(`/candidate/jobs?search=${encodeURIComponent(term)}`)
     } else {
-      setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(term)}`);
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin(`/candidate/jobs?search=${encodeURIComponent(term)}`)
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleCategoryClick = (category) => {
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate(`/candidate/jobs?category=${encodeURIComponent(category)}`);
+      navigate(`/candidate/jobs?category=${encodeURIComponent(category)}`)
     } else {
-      setRedirectAfterLogin(`/candidate/jobs?category=${encodeURIComponent(category)}`);
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin(`/candidate/jobs?category=${encodeURIComponent(category)}`)
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleLocationClick = (location) => {
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate(`/candidate/jobs?location=${encodeURIComponent(location)}`);
+      navigate(`/candidate/jobs?location=${encodeURIComponent(location)}`)
     } else {
-      setRedirectAfterLogin(`/candidate/jobs?location=${encodeURIComponent(location)}`);
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin(`/candidate/jobs?location=${encodeURIComponent(location)}`)
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleBrowseAllJobs = () => {
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate('/candidate/jobs');
+      navigate('/candidate/jobs')
     } else {
-      setRedirectAfterLogin('/candidate/jobs');
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin('/candidate/jobs')
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleCandidatePortalClick = () => {
     if (isAuthenticated() && user?.role === 'CANDIDATE') {
-      navigate('/candidate/dashboard');
+      navigate('/candidate/dashboard')
     } else {
-      setRedirectAfterLogin('/candidate/dashboard');
-      setLoginActiveTab('candidate');
-      setShowLoginModal(true);
+      setRedirectAfterLogin('/candidate/dashboard')
+      setLoginActiveTab('candidate')
+      setShowLoginModal(true)
     }
-  };
+  }
 
   const handleCompanyPortalClick = () => {
     if (isAuthenticated() && user?.role === 'CLIENT') {
-      navigate('/client/dashboard');
+      navigate('/client/dashboard')
     } else {
-      setShowRegisterModal(true);
-      setRegisterActiveTab('company');
+      setShowRegisterModal(true)
+      setRegisterActiveTab('company')
     }
-  };
+  }
 
   const formatSalary = (min, max) => {
-    if (!min && !max) return 'Not specified';
-    if (min && max) return `$${min.toLocaleString()} - $${max.toLocaleString()}`;
-    if (min) return `From $${min.toLocaleString()}`;
-    if (max) return `Up to $${max.toLocaleString()}`;
-  };
+    if (!min && !max) return 'Not specified'
+    if (min && max) return `$${min.toLocaleString()} - $${max.toLocaleString()}`
+    if (min) return `From $${min.toLocaleString()}`
+    if (max) return `Up to $${max.toLocaleString()}`
+    return 'Not specified'
+  }
 
   const getJobTypeColor = (type) => {
-    switch (type) {
-      case 'full-time': return 'bg-green-100 text-green-800 border-green-200';
-      case 'part-time': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'contract': return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'internship': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'remote': return 'bg-cyan-100 text-cyan-800 border-cyan-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    switch (type?.toLowerCase()) {
+      case 'full-time': return 'bg-green-100 text-green-800 border-green-200'
+      case 'part-time': return 'bg-blue-100 text-blue-800 border-blue-200'
+      case 'contract': return 'bg-purple-100 text-purple-800 border-purple-200'
+      case 'internship': return 'bg-yellow-100 text-yellow-800 border-yellow-200'
+      case 'remote': return 'bg-cyan-100 text-cyan-800 border-cyan-200'
+      default: return 'bg-gray-100 text-gray-800 border-gray-200'
     }
-  };
+  }
 
   const getDaysAgo = (dateString) => {
-    const postedDate = new Date(dateString);
-    const currentDate = new Date();
-    const diffTime = Math.abs(currentDate - postedDate);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays;
-  };
+    if (!dateString) return 'Recently'
+    const postedDate = new Date(dateString)
+    const currentDate = new Date()
+    const diffTime = Math.abs(currentDate - postedDate)
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    return diffDays
+  }
 
   const features = [
     {
@@ -490,8 +552,8 @@ function HomePage() {
       iconBg: 'from-indigo-500 to-purple-600',
       featured: false,
       onClick: () => {
-        setShowRegisterModal(true);
-        setRegisterActiveTab('candidate');
+        setShowRegisterModal(true)
+        setRegisterActiveTab('candidate')
       }
     },      
     {
@@ -503,8 +565,8 @@ function HomePage() {
       iconBg: 'from-pink-500 to-red-500',
       featured: true,
       onClick: () => {
-        setShowRegisterModal(true);
-        setRegisterActiveTab('company');
+        setShowRegisterModal(true)
+        setRegisterActiveTab('company')
       }
     }
   ]
@@ -530,29 +592,15 @@ function HomePage() {
     { icon: FaChartLine, title: 'Real-time Analytics', description: 'Track applications, monitor performance, and make data-driven hiring decisions.' }
   ]
 
-  // Industry type options
   const industryTypes = [
-    'Technology',
-    'Healthcare',
-    'Finance',
-    'Education',
-    'Manufacturing',
-    'Retail',
-    'Construction',
-    'Transportation',
-    'Hospitality',
-    'Consulting',
-    'Real Estate',
-    'Marketing',
-    'Entertainment',
-    'Energy',
-    'Telecommunications',
-    'Other'
+    'Technology', 'Healthcare', 'Finance', 'Education', 'Manufacturing', 'Retail',
+    'Construction', 'Transportation', 'Hospitality', 'Consulting', 'Real Estate',
+    'Marketing', 'Entertainment', 'Energy', 'Telecommunications', 'Other'
   ]
 
   return (
     <div className="min-h-screen">
-      {/* Navigation */}
+      {/* Navigation - Same as before */}
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled ? 'bg-white/95 backdrop-blur-lg shadow-md' : 'bg-white/95 backdrop-blur-sm shadow-sm'
       }`}>
@@ -599,7 +647,7 @@ function HomePage() {
         </div>
       </nav>
 
-      {/* Hero Section */}
+      {/* Hero Section - Same as before */}
       <section id="home" className="relative min-h-screen flex items-center pt-32 pb-20 overflow-hidden bg-slate-50">
         <div ref={heroRef} className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute w-[500px] h-[500px] bg-gradient-to-br from-indigo-500/30 to-purple-600/30 rounded-full blur-[80px] -top-48 -right-48 animate-float"></div>
@@ -627,9 +675,9 @@ function HomePage() {
                 </button>
               </div>
               <div className="flex flex-wrap justify-center md:justify-start gap-8">
-                <div className="text-left"><div className="text-3xl font-bold gradient-text">10K+</div><div className="text-sm text-slate-500 mt-1">Active Jobs</div></div>
-                <div className="text-left"><div className="text-3xl font-bold gradient-text">50K+</div><div className="text-sm text-slate-500 mt-1">Candidates</div></div>
-                <div className="text-left"><div className="text-3xl font-bold gradient-text">5K+</div><div className="text-sm text-slate-500 mt-1">Companies</div></div>
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">{jobStats.totalJobs.toLocaleString()}+</div><div className="text-sm text-slate-500 mt-1">Active Jobs</div></div>
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">{jobStats.totalCandidates.toLocaleString()}+</div><div className="text-sm text-slate-500 mt-1">Candidates</div></div>
+                <div className="text-left"><div className="text-3xl font-bold gradient-text">{jobStats.totalCompanies.toLocaleString()}+</div><div className="text-sm text-slate-500 mt-1">Companies</div></div>
               </div>
             </div>
             <div className="hidden md:block relative h-[500px]">
@@ -650,10 +698,9 @@ function HomePage() {
         </div>
       </section>
 
-      {/* ===== JOB THEME SECTION - WITH WORKING LINKS ===== */}
+      {/* JOB THEME SECTION - With Real API Data */}
       <section id="job-theme" className="py-20 bg-white">
         <div className="container mx-auto px-5">
-          {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className="inline-block px-4 py-2 bg-indigo-100 text-indigo-600 rounded-full text-sm font-semibold mb-4">
               Browse Opportunities
@@ -662,7 +709,7 @@ function HomePage() {
               Find Your <span className="gradient-text">Dream Job</span>
             </h2>
             <p className="text-lg text-slate-600 leading-relaxed">
-              Explore thousands of job opportunities from top companies around the world
+              Explore {jobStats.totalJobs.toLocaleString()}+ job opportunities from top companies around the world
             </p>
           </div>
 
@@ -689,7 +736,6 @@ function HomePage() {
               </button>
             </div>
             
-            {/* Popular Searches */}
             <div className="flex flex-wrap items-center gap-3 mt-4">
               <span className="text-sm text-slate-500">Popular:</span>
               {['React Developer', 'Product Manager', 'UX Designer', 'DevOps', 'Data Scientist'].map((term, index) => (
@@ -704,7 +750,7 @@ function HomePage() {
             </div>
           </div>
 
-          {/* Job Categories */}
+          {/* Job Categories - Real Data */}
           <div className="mb-16">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
@@ -722,7 +768,7 @@ function HomePage() {
             
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
               {jobCategories.map((category, index) => {
-                const Icon = category.icon;
+                const Icon = category.icon
                 return (
                   <button 
                     key={index} 
@@ -735,12 +781,12 @@ function HomePage() {
                     <h4 className="font-semibold text-slate-800 text-sm mb-1">{category.name}</h4>
                     <p className="text-xs text-slate-500">{category.count} jobs</p>
                   </button>
-                );
+                )
               })}
             </div>
           </div>
 
-          {/* Featured Jobs */}
+          {/* Featured Jobs - Real API Data */}
           <div className="mb-16">
             <div className="flex items-center justify-between mb-8">
               <div>
@@ -759,95 +805,105 @@ function HomePage() {
               </button>
             </div>
             
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {featuredJobs.map((job) => (
-                <div 
-                  key={job.id} 
-                  className="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-xl transition-all hover:-translate-y-1 hover:border-indigo-200 group cursor-pointer"
-                  onClick={() => handleViewDetails(job.id)}
-                >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold">
-                        {job.logo}
+            {loadingJobs ? (
+              <div className="flex justify-center items-center py-12">
+                <FaSpinner className="animate-spin text-4xl text-indigo-600" />
+              </div>
+            ) : jobs.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-slate-500">No jobs available at the moment. Check back soon!</p>
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {jobs.map((job) => (
+                  <div 
+                    key={job.id} 
+                    className="bg-white rounded-xl border border-slate-200 p-6 hover:shadow-xl transition-all hover:-translate-y-1 hover:border-indigo-200 group cursor-pointer"
+                    onClick={() => handleViewDetails(job.id)}
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 gradient-primary rounded-lg flex items-center justify-center text-white font-semibold">
+                          {job.company_name?.charAt(0) || 'J'}
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+                            {job.job_title}
+                          </h4>
+                          <p className="text-sm text-slate-600">{job.company_name}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
-                          {job.title}
-                        </h4>
-                        <p className="text-sm text-slate-600">{job.company_name}</p>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleSaveJob(job.id)
+                        }}
+                        className="text-slate-400 hover:text-red-500 transition-colors"
+                      >
+                        {savedJobs.has(job.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
+                      </button>
+                    </div>
+                    
+                    <div className="flex flex-wrap items-center gap-3 mb-4">
+                      <div className="flex items-center gap-1 text-xs text-slate-500">
+                        <FaMapMarkerAlt2 className="text-indigo-400" />
+                        <span className="line-clamp-1">{job.location || 'Remote'}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-slate-500">
+                        <FaDollarSign className="text-green-500" />
+                        <span>{formatSalary(job.salary_min, job.salary_max)}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-xs text-slate-500">
+                        <FaClock className="text-blue-500" />
+                        <span>{getDaysAgo(job.created_at)} days ago</span>
                       </div>
                     </div>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleSaveJob(job.id);
-                      }}
-                      className="text-slate-400 hover:text-red-500 transition-colors"
-                    >
-                      {savedJobs.has(job.id) ? <FaHeart className="text-red-500" /> : <FaRegHeart />}
-                    </button>
-                  </div>
-                  
-                  <div className="flex flex-wrap items-center gap-3 mb-4">
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
-                      <FaMapMarkerAlt2 className="text-indigo-400" />
-                      <span className="line-clamp-1">{job.location}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
-                      <FaDollarSign className="text-green-500" />
-                      <span>{formatSalary(job.salary_min, job.salary_max)}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
-                      <FaClock className="text-blue-500" />
-                      <span>{getDaysAgo(job.posted_at)} days ago</span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getJobTypeColor(job.job_type)}`}>
-                      {job.job_type.replace('-', ' ').toUpperCase()}
-                    </span>
-                    {job.categories.map((category, idx) => (
-                      <span key={idx} className="px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-xs border border-slate-200">
-                        {category}
+                    
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getJobTypeColor(job.job_type)}`}>
+                        {job.job_type?.replace('-', ' ').toUpperCase() || 'FULL-TIME'}
                       </span>
-                    ))}
+                      {job.categories?.slice(0, 2).map((category, idx) => (
+                        <span key={idx} className="px-2 py-1 bg-slate-100 text-slate-700 rounded-full text-xs border border-slate-200">
+                          {category}
+                        </span>
+                      ))}
+                    </div>
+                    
+                    <p className="text-sm text-slate-600 mb-4 line-clamp-2">
+                      {job.job_description || 'No description available'}
+                    </p>
+                    
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <span className="text-xs text-slate-400 flex items-center gap-1">
+                        <FaBookmark className="text-xs" />
+                        Posted {getDaysAgo(job.created_at)} days ago
+                      </span>
+                      <button 
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleViewDetails(job.id)
+                        }}
+                        className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                      >
+                        View Details
+                        <FaArrowRight className="text-xs" />
+                      </button>
+                    </div>
                   </div>
-                  
-                  <p className="text-sm text-slate-600 mb-4 line-clamp-2">
-                    {job.description}
-                  </p>
-                  
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <span className="text-xs text-slate-400 flex items-center gap-1">
-                      <FaBookmark className="text-xs" />
-                      Posted {getDaysAgo(job.posted_at)} days ago
-                    </span>
-                    <button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleViewDetails(job.id);
-                      }}
-                      className="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                    >
-                      View Details
-                      <FaArrowRight className="text-xs" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Popular Locations */}
+          {/* Popular Locations - Real Data */}
           <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-2xl p-8">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <FaMapMarkerAlt2 className="text-indigo-600" />
                 Popular Locations
               </h3>
-              <span className="text-sm text-indigo-600 font-semibold">5,000+ jobs available</span>
+              <span className="text-sm text-indigo-600 font-semibold">{jobStats.totalJobs.toLocaleString()}+ jobs available</span>
             </div>
             <div className="flex flex-wrap gap-3">
               {popularLocations.map((location, index) => (
@@ -863,29 +919,29 @@ function HomePage() {
             </div>
           </div>
 
-          {/* Quick Stats */}
+          {/* Quick Stats - Real Data */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
             <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
-              <div className="text-3xl font-bold gradient-text mb-2">10K+</div>
+              <div className="text-3xl font-bold gradient-text mb-2">{jobStats.totalJobs.toLocaleString()}+</div>
               <div className="text-sm text-slate-600">Active Jobs</div>
             </div>
             <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
-              <div className="text-3xl font-bold gradient-text mb-2">5K+</div>
+              <div className="text-3xl font-bold gradient-text mb-2">{jobStats.totalCompanies.toLocaleString()}+</div>
               <div className="text-sm text-slate-600">Companies</div>
             </div>
             <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
-              <div className="text-3xl font-bold gradient-text mb-2">50K+</div>
+              <div className="text-3xl font-bold gradient-text mb-2">{jobStats.totalCandidates.toLocaleString()}+</div>
               <div className="text-sm text-slate-600">Candidates</div>
             </div>
             <div className="bg-white p-6 rounded-xl border border-slate-200 text-center hover:shadow-md transition-shadow">
-              <div className="text-3xl font-bold gradient-text mb-2">98%</div>
+              <div className="text-3xl font-bold gradient-text mb-2">{jobStats.satisfactionRate}%</div>
               <div className="text-sm text-slate-600">Satisfaction</div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
+      {/* Features Section - Same as before */}
       <section id="features" className="py-24 bg-slate-50">
         <div className="container mx-auto px-5">
           <div className="text-center max-w-3xl mx-auto mb-16">
@@ -924,7 +980,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* How It Works Section */}
+      {/* How It Works Section - Same as before */}
       <section id="how-it-works" className="py-24 bg-white">
         <div className="container mx-auto px-5">
           <div className="text-center max-w-3xl mx-auto mb-12">
@@ -948,7 +1004,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Benefits Section */}
+      {/* Benefits Section - Same as before */}
       <section id="benefits" className="py-24 bg-slate-50">
         <div className="container mx-auto px-5">
           <div className="grid md:grid-cols-2 gap-12 items-center">
@@ -984,7 +1040,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* CTA Section */}
+      {/* CTA Section - Same as before */}
       <section className="py-24 gradient-primary text-white">
         <div className="container mx-auto px-5 text-center">
           <h2 className="text-4xl md:text-5xl font-extrabold mb-4">Ready to Transform Your Hiring Process?</h2>
@@ -1002,7 +1058,7 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer - Same as before */}
       <footer id="contact" className="bg-slate-900 text-white pt-16 pb-8">
         <div className="container mx-auto px-5">
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
@@ -1065,7 +1121,7 @@ function HomePage() {
         </div>
       </footer>
 
-      {/* Login Modal */}
+      {/* Login Modal - Same as before */}
       {showLoginModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowLoginModal(false)}>
           <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl animate-[modalSlideIn_0.3s_ease] relative" onClick={(e) => e.stopPropagation()}>
@@ -1102,6 +1158,18 @@ function HomePage() {
                 required 
                 className="w-full px-4 py-3 border-2 border-slate-200 rounded-lg focus:border-indigo-500 focus:outline-none transition-colors" 
               />
+              <div className="text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLoginModal(false);
+                    navigate('/forgot-password');
+                  }}
+                  className="text-sm text-indigo-600 hover:text-indigo-800 hover:underline"
+                >
+                  Forgot Password?
+                </button>
+              </div>
               <button 
                 type="submit" 
                 disabled={loading} 
@@ -1123,8 +1191,6 @@ function HomePage() {
                 Register here
               </button>
             </p>
-            
-            {/* Demo Credentials */}
             <div className="mt-6 p-4 bg-slate-50 rounded-lg">
               <h4 className="font-semibold text-slate-900 mb-2">Demo Credentials:</h4>
               <div className="text-sm text-slate-600 space-y-1">
@@ -1137,7 +1203,7 @@ function HomePage() {
         </div>
       )}
 
-      {/* Register Modal */}
+      {/* Register Modal - Same as before */}
       {showRegisterModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm overflow-y-auto" onClick={() => setShowRegisterModal(false)}>
           <div className="min-h-screen flex items-start justify-center p-4 py-8">
@@ -1266,7 +1332,6 @@ function HomePage() {
                 ) : (
                   <div className="max-w-3xl mx-auto">
                     <form onSubmit={handleCompanyRegister} className="space-y-6">
-                      {/* Company Information Section */}
                       <div className="bg-slate-50 p-6 rounded-xl">
                         <h4 className="font-semibold text-slate-900 text-xl mb-4 flex items-center gap-2">
                           <FaBuilding className="text-indigo-600" />
@@ -1362,7 +1427,6 @@ function HomePage() {
                         </div>
                       </div>
                       
-                      {/* HR Contact Information Section */}
                       <div className="bg-slate-50 p-6 rounded-xl">
                         <h4 className="font-semibold text-slate-900 text-xl mb-4 flex items-center gap-2">
                           <FaUserTie className="text-indigo-600" />

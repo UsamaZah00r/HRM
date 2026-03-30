@@ -975,3 +975,19 @@ CREATE TRIGGER validate_candidates_cv
 BEFORE INSERT OR UPDATE ON candidates
 FOR EACH ROW
 EXECUTE FUNCTION validate_cv_file_type();
+
+
+-- Create password resets table
+CREATE TABLE IF NOT EXISTS password_resets (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  user_type VARCHAR(50) NOT NULL,
+  reset_token VARCHAR(255) NOT NULL,
+  reset_expires TIMESTAMP NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, user_type)
+);
+
+-- Create index for faster lookups
+CREATE INDEX IF NOT EXISTS idx_password_resets_token ON password_resets(reset_token);
+CREATE INDEX IF NOT EXISTS idx_password_resets_expires ON password_resets(reset_expires);
